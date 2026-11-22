@@ -81,6 +81,20 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
     if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
 }
 
+// Preposizioni reference tables: the articulated grid has every form the
+// pack explains, in its row (preposition) and column (article).
+{
+  require(path.join(ROOT, "trainers", "preposizioni", "data.js"));
+  const P = require(path.join(ROOT, "trainers", "preposizioni", "pack.js"));
+  const html = read("trainers/preposizioni/index.html");
+  for (const [prep, forms] of Object.entries(P.ARTICULATED)) {
+    const row = `<tr><th scope="row">${prep}</th>` + forms.map((f) => `<td>${f}</td>`).join("") + "</tr>";
+    if (!html.includes(row)) fail(`articulated grid: row "${prep}" should be ${forms.join(" ")}`);
+  }
+  for (const s of ["Simple prepositions", "Articulated prepositions"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
 // Cache busting: every page's local links carry the current content hashes.
 {
   const { stamp, pages: stampedPages } = require(path.join(ROOT, "tools", "stamp.js"));
@@ -105,6 +119,12 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
   assert.ok(rows.includes('Compri il pane?,Are you buying the bread?,lo compro,"lo replaces a masculine singular noun (il pane → lo), la a feminine singular one (la pasta → la). Plural: li (masculine) and le (feminine)."'));
   assert.ok(rows.some((r) => r.startsWith("Vuoi comprare la torta?,Do you want to buy the cake?,la voglio comprare / voglio comprarla,")));
   assert.ok(!/\*/.test(csv), "notes in the CSV should have no markup");
+
+  // Preposizioni: no translation column content, alternatives joined.
+  const prep = loadPack("preposizioni");
+  const prepRows = buildCsv(prep).split("\r\n").filter(Boolean);
+  assert.strictEqual(prepRows.length, prep.items.length + 1);
+  assert.ok(prepRows.some((r) => r.startsWith("To live in the city centre,,abitare in centro / vivere in centro,")));
 }
 
 if (problems.length) {

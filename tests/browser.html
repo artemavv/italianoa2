@@ -22,11 +22,13 @@
   <script>
   (function () {
     "use strict";
-    var KEY = "pronomi.progress.v1";
-    var log = [], failed = 0, backup = null;
+    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1";
+    var log = [], failed = 0, backup = {};
     function ok(cond, msg) { log.push((cond ? "PASS " : "FAIL ") + msg); if (!cond) failed++; }
 
-    try { backup = localStorage.getItem(KEY); localStorage.removeItem(KEY); } catch (e) { backup = null; }
+    [KEY, PREP_KEY].forEach(function (k) {
+      try { backup[k] = localStorage.getItem(k); localStorage.removeItem(k); } catch (e) { backup[k] = null; }
+    });
 
     function load(src, done) {
       var f = document.createElement("iframe");
@@ -37,7 +39,9 @@
 
     function finish(error) {
       if (error) { failed++; log.push("FAIL exception: " + (error && error.stack || error)); }
-      try { if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup); } catch (e) {}
+      Object.keys(backup).forEach(function (k) {
+        try { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); } catch (e) {}
+      });
       var summary = document.getElementById("summary");
       summary.textContent = (failed ? "FAILED: " + failed + " of " : "PASSED: all ") + log.length + " checks";
       summary.className = failed ? "fail" : "pass";
@@ -165,16 +169,83 @@
         $("stop").click();
       } catch (e) { return finish(e); }
 
-      // Landing page: today's points of the trainer.
+      load("../trainers/preposizioni/index.html", preposizioni);
+    });
+
+    // Preposizioni: English prompt with noun glosses, verb-form filter,
+    // breakdown of articulated prepositions.
+    function preposizioni(w, d) {
+      try {
+        var $ = function (id) { return d.getElementById(id); };
+        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var items = w.Preposizioni.pack().items;
+        // The prompt as text, without the glosses revealed after the nouns.
+        var itemNow = function () {
+          var text = Array.prototype.filter.call($("phrase").childNodes, function (n) {
+            return !(n.classList && n.classList.contains("gloss"));
+          }).map(function (n) { return n.textContent; }).join("");
+          return items.filter(function (i) { return i.prompt === text; })[0];
+        };
+        var type = function (text) {
+          $("answer").value = text;
+          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
+        };
+
+        ok($("n-all").textContent === "(" + items.length + ")", "prep start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelectorAll(".pane").length === 2, "prep start: 2 reference panes");
+        d.querySelector('input[name="filter"][value="infinitive"]').click();
+        var inf = items.filter(function (i) { return i.form === "infinitive"; });
+        ok($("n-all").textContent === "(" + inf.length + ")", "prep filter infinitive: " + $("n-all").textContent);
+
+        $("count").value = "2";
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.form === "infinitive", "prep quiz: infinitive phrase shown");
+        ok($("tag").textContent === "modo Infinito", "prep quiz: tag " + $("tag").textContent);
+        ok(!vis("show-translation"), "prep quiz: no translation button (the prompt is English)");
+        var noun = $("phrase").querySelector("button.noun");
+        if (noun) {
+          var gloss = noun.nextElementSibling;
+          ok(gloss.hidden, "prep quiz: noun gloss hidden at first");
+          noun.click();
+          ok(!gloss.hidden && gloss.textContent.indexOf("→") !== -1, "prep quiz: gloss on click: " + gloss.textContent);
+        }
+
+        type("andare");
+        $("check").click();
+        ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "prep wrong: correct answer shown");
+        ok($("progress").textContent === "1 / 5", "prep wrong: 3 repeats added (" + $("progress").textContent + ")");
+        ok(vis("notes"), "prep wrong: notes shown");
+        ok(vis("breakdown") === (w.Preposizioni.breakdownFor(first).length > 0), "prep wrong: breakdown when articulated");
+        $("next").click();
+
+        var answered = 1, guard = 0;
+        while (vis("screen-quiz") && guard++ < 10) {
+          var it = itemNow();
+          type(it.answer.toUpperCase());
+          ok($("answer").className === "correct", "prep right: accepted at once: " + it.answer);
+          answered++;
+          $("next").click();
+        }
+        ok(vis("screen-result") && answered === 5 && $("score").textContent === "80%", "prep result: " + $("score").textContent + " after " + answered);
+        var saved = JSON.parse(w.localStorage.getItem(PREP_KEY));
+        ok(saved && saved.points[w.Core.Progress.dayKey(Date.now())] === 4, "prep saved: 4 points under its own key");
+        ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1, "prep saved: mistake recorded under " + first.id);
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "prep layout: no horizontal scroll at 390px");
+      } catch (e) { return finish(e); }
+
+      // Landing page: today's points of each trainer and in total.
       load("../index.html", function (w2, d2) {
         try {
-          ok(d2.getElementById("today-points").textContent === "5", "landing: total points today");
-          ok(d2.querySelectorAll(".trainer-link").length === 1 && /Today: 5/.test(d2.querySelector(".trainer-link").textContent), "landing: trainer card with points");
-          ok(d2.querySelector(".trainer-link").getAttribute("href") === "trainers/pronomi/index.html", "landing: link to the trainer");
+          var links = d2.querySelectorAll(".trainer-link");
+          ok(d2.getElementById("today-points").textContent === "9", "landing: total points today " + d2.getElementById("today-points").textContent);
+          ok(links.length === 2, "landing: 2 trainer cards");
+          ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 5/.test(links[0].textContent), "landing: Pronomi card with points");
+          ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 4/.test(links[1].textContent), "landing: Preposizioni card with points");
           finish();
         } catch (e) { finish(e); }
       });
-    });
+    }
   })();
   </script>
 </body>

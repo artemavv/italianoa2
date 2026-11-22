@@ -52,7 +52,7 @@ Everything below describes how the requirements above are implemented. Keep it u
 
 Plain static pages: HTML, CSS and vanilla JavaScript. No build step, no dependencies, no server-side code. Tests and tools run with Node.js (no packages needed).
 
-`Preposizioni_Codebase/` is the first project, kept only as a reference: it is not part of this site and must not be modified. Its features were ported into the shared core here.
+`Preposizioni_Codebase/` is the first project, kept only as a reference: it is not part of this site, not in this git repository (`.gitignore`) and must not be modified. Its features were ported into the shared core, and its trainer into `trainers/preposizioni/`.
 
 ## Layout
 
@@ -69,6 +69,10 @@ trainers/pronomi/       the Pronomi trainer
   index.html            page shell + reference tables (direct, indirect, combined, word order)
   data.js               phrases and notes
   pack.js               turns data.js into trainer items and starts the trainer
+trainers/preposizioni/  the Preposizioni trainer (ported from Preposizioni_Codebase)
+  index.html            page shell + reference tables (simple and articulated prepositions)
+  data.js               verbs, phrases, nouns, notes
+  pack.js               builds every phrase x verb form and starts the trainer
 tests/                  Node tests + a browser test
 tools/                  stamp.js (cache busting), export-csv.js
 ```
@@ -77,10 +81,10 @@ Scripts on a trainer page load in this order: `core/text.js`, `core/session.js`,
 
 ## Trainer behaviour (core, same for every trainer)
 
-- **Start screen:** today's points, overall progress (learned phrases, correct answers, mistakes), and the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (default 7, max 50, capped at what is available) and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined). Buttons: Start, See all phrases, Reset progress (asks for confirmation, also erases points).
-- **A run:** phrases due for a repeat come first; otherwise the order is random. The prompt shows the words to work on underlined. "Show translation" reveals the English sentence; it is shown anyway after the answer. A hint line and a coloured tag (pronome diretto / indiretto / pronomi combinati) are shown above the field.
+- **Start screen:** today's points, overall progress (learned phrases, correct answers, mistakes), and the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (default 7, max 50, capped at what is available) and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined; Preposizioni: Mixed / Infinitive only / Present tense only). Buttons: Start, See all phrases, Reset progress (asks for confirmation, also erases points).
+- **A run:** phrases due for a repeat come first; otherwise the order is random. The prompt shows the words to work on underlined (Pronomi), or English nouns as buttons that reveal the Italian noun (Preposizioni). "Show translation" reveals the translation when the trainer has one (Pronomi); it is shown anyway after the answer. A hint line and a coloured tag (pronome diretto / indiretto / pronomi combinati; modo Infinito / tempo Presente) are shown above the field.
 - **Answer checking:** as soon as the typed text is a correct answer, the field turns green and "Next" appears (no auto-advance). Otherwise "Check" (or Enter) replaces the field by the typed text marked letter by letter against the closest accepted answer: right letters green, wrong or extra letters red, missing letters as red underscores; then the "Correct answer:" line. Comparison ignores capitals, extra spaces, the final `.` `?` `!` and curly vs straight apostrophes; accents count.
-- **After every answer:** a breakdown line when relevant ("**gliela** = gli / le + la"), the usage notes that apply ("Note: …"), the phrase's own statistics, and the buttons Learned (never offered again) / Repeat in 1 day / in 3 days / in 5 days, which go straight to the next phrase.
+- **After every answer:** a breakdown line when relevant ("**gliela** = gli / le + la", "**dei** = di + i"), the usage notes that apply ("Note: …"), the phrase's own statistics, and the buttons Learned (never offered again) / Repeat in 1 day / in 3 days / in 5 days, which go straight to the next phrase.
 - **Hotkeys** (only after answering): `E` learned, `1` / `2` / `3` repeat in 1 / 3 / 5 days, `Enter` next.
 - **Accent buttons** (à è é ì í ò ó ù ú) insert the letter at the cursor and keep the focus in the field.
 - **Repeats in a run:** a wrongly answered phrase comes back 2, 6 and 10 places later (clamped to the end); the run grows by 3. Answers to repeats count like any other but never schedule more repeats. Marking the phrase Learned cancels its remaining repeats; postponing does not.
@@ -89,7 +93,7 @@ Scripts on a trainer page load in this order: `core/text.js`, `core/session.js`,
 
 ## Points and saved progress
 
-Each correct answer is 1 point, counted per local calendar day. Progress is saved in `localStorage`, one key per trainer (Pronomi: `pronomi.progress.v1`): per phrase id the number of correct / wrong answers, the learned flag and the due date; plus `points: {"YYYY-MM-DD": n}`. The landing page adds up today's points of all trainers. Everything still works when `localStorage` is unavailable (nothing is remembered and the start screen says so).
+Each correct answer is 1 point, counted per local calendar day. Progress is saved in `localStorage`, one key per trainer (`pronomi.progress.v1`, `preposizioni.progress.v1`): per phrase id the number of correct / wrong answers, the learned flag and the due date; plus `points: {"YYYY-MM-DD": n}`. The landing page adds up today's points of all trainers. Everything still works when `localStorage` is unavailable (nothing is remembered and the start screen says so).
 
 Phrase ids default to the prompt text without brackets, so editing a prompt resets that phrase's progress; give the entry an explicit `id` to keep it. If the storage format changes, bump the key (`.v2`) or add a migration in `core/progress.js`.
 
@@ -116,6 +120,20 @@ Answers to questions are also accepted with "sì" / "sì," in front. Statements 
 
 The tests enforce the conventions (see Tests). When adding phrases, run them: they point at the exact entry and rule.
 
+## Preposizioni data (`trainers/preposizioni/data.js`)
+
+Same format as in the first project (sets `PREPOSIZIONI_DATA`):
+
+- `verbs`: infinitive → `en: [base, 3rd person]` and the six present-tense forms `pres`.
+- `phrases`: `{ v: "andare", it: "al cinema", en: "to the cinema" }`; `ev` overrides the English verb (fare → have / take), `alt: [{ v, it? }]` adds other accepted verbs / phrases (abitare ↔ vivere).
+- `nouns`: per English phrase, the `[english, italian]` nouns that become gloss buttons (bare noun, no article).
+- `subjects`: English subject → Italian person, plus the subject pronouns optionally accepted before the answer. He / she share a person and take turns between entries.
+- `notes`: `{ text, for: [{ v, it? }] }`; without `it` a note covers every phrase of the verb.
+
+Every entry gives one infinitive item and one per person (121 entries → 847 items). Item ids are `verb|phrase|person` (`inf` for the infinitive), exactly as in the first project, and the storage key is the same, so progress saved by the old page on the same origin carries over. Changing a phrase's `v` or `it` resets its progress. The breakdown line explains articulated prepositions (al, dei, nell', …).
+
+The tests check: verbs complete; every noun found in both languages; possessives kept; alternatives valid; every articulated form used and explained; unique ids and prompts; notes point at existing phrases, apply somewhere, and every phrase gets at least one; phrases with an apostrophe get the apostrophe note.
+
 ## Adding a trainer
 
 1. Create `trainers/<name>/` with `data.js` (sets a global with the data), `pack.js` and `index.html`. Copy the Pronomi files as a starting point.
@@ -138,8 +156,9 @@ python3 -m http.server 8000    # then open http://localhost:8000
 
 - `tests/core.test.js`: normalisation, optional words, letter diff, run selection, repeats, saved progress and points.
 - `tests/pronomi.test.js`: pack logic and the data: every entry valid; unique ids and translations; underlined words replaced; l' only before a vowel; `swap` / `modal` / `loro` tags consistent with the phrase; answer formatting; every tag has a note and every entry gets one; every pronoun and combined family covered; the AGENTS.md examples accepted as written. Each data check is also tested against a deliberately broken entry.
-- `tests/site.test.js`: pages and their files exist, script order, storage keys match, reference tables complete, `?v=` stamps up to date, CSV export.
-- `tests/browser.js`: serves the project and runs `tests/browser.html` in headless Chromium / Chrome (skipped if none is installed; `CHROME=/path` picks one). It drives the real pages: filters, translation, wrong and right answers, repeats, hotkeys, points, list, Learned, Stop, accents, phone width, landing page. `tests/browser.html` can also be opened from a local server; it backs up and restores the saved Pronomi progress.
+- `tests/preposizioni.test.js`: item building (prompts, glosses, ids, answers and alternatives, verb-form filter, tags, hints), notes, breakdown, and the data checks listed above.
+- `tests/site.test.js`: pages and their files exist, script order, storage keys match, reference tables complete (Pronomi pronouns, Preposizioni articulated grid), `?v=` stamps up to date, CSV export.
+- `tests/browser.js`: serves the project and runs `tests/browser.html` in headless Chromium / Chrome (skipped if none is installed; `CHROME=/path` picks one). It drives the real pages: filters, translation, noun glosses, wrong and right answers, repeats, hotkeys, points (per trainer and on the landing page), list, Learned, Stop, accents, phone width. `tests/browser.html` can also be opened from a local server; it backs up and restores the saved progress of both trainers.
 
 ## Cache busting
 
@@ -147,7 +166,7 @@ After changing any `.js` or `.css` file, run `node tools/stamp.js`. It appends a
 
 ## CSV export
 
-`node tools/export-csv.js` writes `<trainer>.csv` for every trainer to the project root; `node tools/export-csv.js pronomi out.csv` exports one. Columns: phrase, translation, correct answer(s) (" / "-separated), notes (plain text, " | "-separated). UTF-8 with BOM for Excel. Generated files, not part of the site.
+`node tools/export-csv.js` writes `<trainer>.csv` for every trainer to the project root; `node tools/export-csv.js pronomi out.csv` exports one. Columns: phrase, translation (empty for Preposizioni), correct answer(s) (" / "-separated), notes (plain text, " | "-separated). UTF-8 with BOM for Excel. Generated files, not part of the site.
 
 ## Deploying
 
