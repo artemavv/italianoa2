@@ -1,0 +1,114 @@
+// Checks of the pages and the list of trainers. Run with: node tests/site.test.js
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const ROOT = path.join(__dirname, "..");
+const problems = [];
+const fail = (msg) => problems.push(msg);
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+require(path.join(ROOT, "core", "text.js"));
+require(path.join(ROOT, "core", "session.js"));
+require(path.join(ROOT, "core", "progress.js"));
+require(path.join(ROOT, "core", "trainer.js"));
+require(path.join(ROOT, "trainers.js"));
+const TRAINERS = globalThis.TRAINERS;
+
+// Local scripts and stylesheets of a page, in order (cache-busting ?v= stripped).
+function assets(rel) {
+  const html = read(rel), out = [];
+  const re = /<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g;
+  let m;
+  while ((m = re.exec(html))) if (!/^(https?:)?\/\//.test(m[1])) out.push(m[1].replace(/\?.*$/, ""));
+  return out;
+}
+const resolve = (page, ref) => path.relative(ROOT, path.join(ROOT, path.dirname(page), ref));
+
+// The trainer pages: everything listed in trainers.js.
+assert.ok(Array.isArray(TRAINERS) && TRAINERS.length > 0, "trainers.js lists no trainer");
+const pages = ["index.html"].concat(TRAINERS.map((t) => t.href));
+
+// Every page exists and every local asset it loads exists.
+for (const page of pages) {
+  if (!fs.existsSync(path.join(ROOT, page))) { fail(`missing page ${page}`); continue; }
+  for (const ref of assets(page))
+    if (!fs.existsSync(path.join(ROOT, resolve(page, ref)))) fail(`${page}: missing ${ref}`);
+}
+
+// Trainer pages: the core first (in dependency order), then data, then the
+// pack (which starts the trainer), with a #trainer element to start in.
+const CORE_ORDER = ["core/text.js", "core/session.js", "core/progress.js", "core/trainer.js"];
+for (const t of TRAINERS) {
+  const loaded = assets(t.href).map((ref) => resolve(t.href, ref)).filter((f) => f.endsWith(".js"));
+  const dir = path.dirname(t.href);
+  const expected = CORE_ORDER.concat([dir + "/data.js", dir + "/pack.js"]);
+  if (JSON.stringify(loaded) !== JSON.stringify(expected))
+    fail(`${t.href}: scripts should be ${expected.join(", ")} (found ${loaded.join(", ")})`);
+  if (!/id="trainer"/.test(read(t.href))) fail(`${t.href}: no element with id="trainer"`);
+  if (!assets(t.href).some((ref) => resolve(t.href, ref) === "core/trainer.css")) fail(`${t.href}: core/trainer.css not loaded`);
+
+  // The landing page reads points under the pack's storage key.
+  const pack = read(dir + "/pack.js");
+  if (!pack.includes(`storageKey: "${t.storageKey}"`)) fail(`trainers.js: storageKey of ${t.title} differs from its pack`);
+  if (!/homeHref: "\.\.\/\.\.\/index\.html"/.test(pack)) fail(`${dir}/pack.js: homeHref should lead back to ../../index.html`);
+  if (!t.title || !t.text) fail(`trainers.js: ${t.href} needs a title and a text`);
+}
+const keys = TRAINERS.map((t) => t.storageKey);
+if (new Set(keys).size !== keys.length) fail("trainers.js: two trainers share a storage key");
+for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key "${k}" should look like "name.progress.v1"`);
+
+// The landing page loads what home.js needs.
+assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["core/progress.js", "trainers.js", "home.js"]);
+
+// Pronomi reference tables: the combined grid lists every combined form
+// the pack knows, and the direct / indirect tables every pronoun.
+{
+  require(path.join(ROOT, "trainers", "pronomi", "data.js"));
+  const P = require(path.join(ROOT, "trainers", "pronomi", "pack.js"));
+  const html = read("trainers/pronomi/index.html");
+  const cells = (summary) => {
+    const start = html.indexOf(summary);
+    const body = html.slice(start, html.indexOf("</details>", start));
+    return (body.match(/<td>([^<]*)<\/td>/g) || []).map((c) => c.replace(/<\/?td>/g, ""));
+  };
+  const grid = cells("Combined pronouns");
+  for (const form of Object.keys(P.COMBINED)) if (!grid.includes(form)) fail(`combined grid lacks "${form}"`);
+  const direct = cells("Direct pronouns").join(" ");
+  for (const p of ["mi", "ti", "lo", "la", "l'", "ci", "vi", "li", "le"]) if (!new RegExp("(^|[ (])" + p + "([ )]|$)").test(direct)) fail(`direct table lacks "${p}"`);
+  const indirect = cells("Indirect pronouns").join(" ");
+  for (const p of P.INDIRECT.concat(["loro"])) if (!new RegExp("(^|[ /])" + p + "([ /]|$)").test(indirect)) fail(`indirect table lacks "${p}"`);
+  for (const s of ["Direct pronouns", "Indirect pronouns", "Combined pronouns", "Where the pronoun goes"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
+// Cache busting: every page's local links carry the current content hashes.
+{
+  const { stamp, pages: stampedPages } = require(path.join(ROOT, "tools", "stamp.js"));
+  assert.deepStrictEqual(stampedPages(), pages);
+  for (const page of pages) {
+    const html = read(page);
+    if (stamp(html, path.dirname(path.join(ROOT, page))) !== html) fail(`${page} has stale ?v= stamps: run \`node tools/stamp.js\``);
+    const links = html.match(/(?:src|href)="[^"?:]+\.(?:js|css)[^"]*"/g) || [];
+    links.filter((l) => !/\?v=[0-9a-f]{8}"$/.test(l)).forEach((l) => fail(`${page}: ${l} lacks a ?v= stamp`));
+  }
+}
+
+// CSV export: one row per phrase, notes as plain text, quoting where needed.
+{
+  const { buildCsv, loadPack, trainerNames } = require(path.join(ROOT, "tools", "export-csv.js"));
+  assert.deepStrictEqual(trainerNames(), TRAINERS.map((t) => path.basename(path.dirname(t.href))));
+  const pack = loadPack("pronomi");
+  const csv = buildCsv(pack);
+  const rows = csv.split("\r\n").filter(Boolean);
+  assert.strictEqual(rows[0], "Phrase,Translation,Correct answer,Notes");
+  assert.strictEqual(rows.length, pack.items.length + 1);
+  assert.ok(rows.includes('Compri il pane?,Are you buying the bread?,lo compro,"lo replaces a masculine singular noun (il pane → lo), la a feminine singular one (la pasta → la). Plural: li (masculine) and le (feminine)."'));
+  assert.ok(rows.some((r) => r.startsWith("Vuoi comprare la torta?,Do you want to buy the cake?,la voglio comprare / voglio comprarla,")));
+  assert.ok(!/\*/.test(csv), "notes in the CSV should have no markup");
+}
+
+if (problems.length) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}
+console.log(`OK: site — ${pages.length} pages, ${TRAINERS.length} trainer(s)`);

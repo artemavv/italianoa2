@@ -1,0 +1,157 @@
+// Text helpers shared by all trainers (no DOM): answer normalisation,
+// optional-word expansion, letter-by-letter comparison and note markup.
+(function (root) {
+  "use strict";
+
+  function capitalize(s) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  // Lowercase, trim, collapse whitespace, unify apostrophes and drop final
+  // punctuation (so "Gliela manda." = "gliela manda").
+  // Accents are kept: they are part of the spelling.
+  function normalize(s) {
+    return String(s)
+      .replace(/[‘’ʼ`´]/g, "'")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\s*[.!?…]+$/, "")
+      .trim()
+      .toLowerCase();
+  }
+
+  function shuffle(arr, rnd) {
+    rnd = rnd || Math.random;
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // Note texts use **bold** and *italic*; everything else is plain text.
+  function noteHtml(text) {
+    return escapeHtml(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+
+  // The same markup removed, for plain-text exports.
+  function notePlain(text) {
+    return String(text).replace(/\*\*/g, "").replace(/\*/g, "");
+  }
+
+  // Optional words in an answer are written in parentheses:
+  //   "la vedo (oggi)"  ->  ["la vedo oggi", "la vedo"]
+  // Every combination of present / absent groups is returned, the full text
+  // first. Parentheses do not nest.
+  function expandOptional(text) {
+    var pieces = String(text).split(/(\([^()]*\))/);
+    var results = [""];
+    pieces.forEach(function (piece) {
+      var m = /^\(([^()]*)\)$/.exec(piece);
+      var next = [];
+      results.forEach(function (r) {
+        if (m) { next.push(r + m[1]); next.push(r); } else next.push(r + piece);
+      });
+      results = next;
+    });
+    var seen = {}, out = [];
+    results.forEach(function (r) {
+      r = r.replace(/\s+/g, " ").replace(/\s+([.!?,])/g, "$1").trim();
+      if (r && !seen[r]) { seen[r] = true; out.push(r); }
+    });
+    return out;
+  }
+
+  // The answer as shown to the user: optional words keep their parentheses.
+  function displayAnswer(text) {
+    return String(text).replace(/\s+/g, " ").trim();
+  }
+
+  // Character-level edit alignment of `typed` against `target`.
+  // Returns { cost, ops } where ops is a list of
+  //   { kind: "ok",      ch }  typed letter that is right
+  //   { kind: "bad",     ch }  typed letter that is wrong or superfluous
+  //   { kind: "missing", ch }  letter that should be there but was not typed
+  function align(typed, target) {
+    var n = typed.length, m = target.length, i, j;
+    var d = [];
+    for (i = 0; i <= n; i++) {
+      d.push([]);
+      for (j = 0; j <= m; j++) {
+        if (i === 0) d[i][j] = j;
+        else if (j === 0) d[i][j] = i;
+        else d[i][j] = Math.min(
+          d[i - 1][j - 1] + (typed[i - 1] === target[j - 1] ? 0 : 1),
+          d[i - 1][j] + 1,
+          d[i][j - 1] + 1
+        );
+      }
+    }
+    var ops = [];
+    i = n; j = m;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && typed[i - 1] === target[j - 1] && d[i][j] === d[i - 1][j - 1]) {
+        ops.push({ kind: "ok", ch: typed[i - 1] }); i--; j--;
+      } else if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + 1) {
+        ops.push({ kind: "bad", ch: typed[i - 1] }); i--; j--;
+      } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) {
+        ops.push({ kind: "bad", ch: typed[i - 1] }); i--;
+      } else {
+        ops.push({ kind: "missing", ch: target[j - 1] }); j--;
+      }
+    }
+    return { cost: d[n][m], ops: ops.reverse() };
+  }
+
+  // item.accepted: the normalised accepted answers.
+  function isCorrect(input, item) {
+    return item.accepted.indexOf(normalize(input)) !== -1;
+  }
+
+  // Compare what the user typed with the closest accepted answer (so that
+  // optional words or an optional subject pronoun are not counted against
+  // the user).
+  function diffAnswer(input, item) {
+    var typed = normalize(input), best = null;
+    item.accepted.forEach(function (target) {
+      var a = align(typed, target);
+      if (best === null || a.cost < best.cost) best = a;
+    });
+    return best.ops;
+  }
+
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+  var Text = {
+    capitalize: capitalize,
+    normalize: normalize,
+    shuffle: shuffle,
+    escapeRegExp: escapeRegExp,
+    escapeHtml: escapeHtml,
+    noteHtml: noteHtml,
+    notePlain: notePlain,
+    expandOptional: expandOptional,
+    displayAnswer: displayAnswer,
+    align: align,
+    isCorrect: isCorrect,
+    diffAnswer: diffAnswer,
+    plural: plural
+  };
+
+  root.Core = root.Core || {};
+  root.Core.Text = Text;
+  if (typeof module !== "undefined" && module.exports) module.exports = Text;
+})(typeof globalThis !== "undefined" ? globalThis : window);

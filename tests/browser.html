@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browser tests</title>
+  <style>
+    body { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; margin: 16px; }
+    #summary { font-size: 1.2rem; font-weight: 700; }
+    .pass { color: #1d6b37; } .fail { color: #b42318; }
+    iframe { width: 390px; height: 700px; border: 1px solid #ccc; margin: 8px 8px 0 0; vertical-align: top; }
+  </style>
+</head>
+<body>
+  <!-- Drives the real pages in iframes, like a user would. Open it from a
+       local server (python3 -m http.server, then /tests/browser.html), or run
+       it headless with `node tests/browser.js`. Saved progress of the trainers
+       is backed up first and restored afterwards. -->
+  <p id="summary">Running…</p>
+  <pre id="log"></pre>
+  <div id="frames"></div>
+  <script>
+  (function () {
+    "use strict";
+    var KEY = "pronomi.progress.v1";
+    var log = [], failed = 0, backup = null;
+    function ok(cond, msg) { log.push((cond ? "PASS " : "FAIL ") + msg); if (!cond) failed++; }
+
+    try { backup = localStorage.getItem(KEY); localStorage.removeItem(KEY); } catch (e) { backup = null; }
+
+    function load(src, done) {
+      var f = document.createElement("iframe");
+      f.src = src;
+      f.onload = function () { done(f.contentWindow, f.contentDocument); };
+      document.getElementById("frames").appendChild(f);
+    }
+
+    function finish(error) {
+      if (error) { failed++; log.push("FAIL exception: " + (error && error.stack || error)); }
+      try { if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup); } catch (e) {}
+      var summary = document.getElementById("summary");
+      summary.textContent = (failed ? "FAILED: " + failed + " of " : "PASSED: all ") + log.length + " checks";
+      summary.className = failed ? "fail" : "pass";
+      document.getElementById("log").textContent = log.join("\n");
+      document.title = failed ? "FAILED" : "PASSED";
+    }
+
+    load("../trainers/pronomi/index.html", function (w, d) {
+      try {
+        var $ = function (id) { return d.getElementById(id); };
+        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var items = w.Pronomi.pack().items;
+        var itemNow = function () {
+          var text = $("phrase").textContent;
+          return items.filter(function (i) { return i.prompt === text; })[0];
+        };
+        var type = function (text) {
+          $("answer").value = text;
+          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
+        };
+        var key = function (k) { d.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); };
+        var shortest = function (item) { return w.Core.Text.expandOptional(item.answer).pop(); };
+
+        // Start screen.
+        ok($("n-all").textContent === "(" + items.length + ")", "start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelector('input[value="due"]').disabled, "start: empty 'due' set is disabled");
+        ok(d.querySelectorAll(".pane").length === 4, "start: 4 reference panes");
+        var byCat = function (c) { return items.filter(function (i) { return i.category === c; }).length; };
+        ["direct", "indirect", "combined"].forEach(function (c) {
+          d.querySelector('input[name="filter"][value="' + c + '"]').click();
+          ok($("n-all").textContent === "(" + byCat(c) + ")", "filter " + c + ": " + $("n-all").textContent);
+        });
+
+        // A combined-only run of 3: wrong answer first, then right ones.
+        $("count").value = "3";
+        $("start").click();
+        ok(vis("screen-quiz") && $("progress").textContent === "1 / 3", "quiz: run of 3 started");
+        var first = itemNow();
+        ok(first.category === "combined", "quiz: filter respected");
+        ok($("tag").textContent === "pronomi combinati", "quiz: tag " + $("tag").textContent);
+        ok($("phrase").querySelectorAll("u.target").length === 2, "quiz: two underlined parts");
+        ok($("translation").hidden, "quiz: translation hidden at first");
+        $("show-translation").click();
+        ok(!$("translation").hidden && $("translation").textContent === first.translation, "quiz: translation on click");
+        ok($("hint").textContent.indexOf("pronouns") !== -1, "quiz: hint shown");
+
+        type("glie la do");
+        $("check").click();
+        ok(vis("review") && !vis("answer"), "wrong: typed text replaced by the marked text");
+        ok($("marked").querySelectorAll("span.bad, span.missing").length > 0 && $("marked").querySelectorAll("span.ok").length > 0, "wrong: letters marked right and wrong");
+        ok($("correct-line").textContent.indexOf(first.answer) !== -1, "wrong: correct answer shown");
+        ok($("progress").textContent === "1 / 6", "wrong: 3 repeats added (" + $("progress").textContent + ")");
+        ok(vis("breakdown") && $("breakdown").textContent.indexOf(" = ") !== -1, "wrong: breakdown shown: " + $("breakdown").textContent);
+        ok(vis("notes") && $("notes").querySelectorAll(".note").length >= 1, "wrong: notes shown");
+        ok(vis("mark"), "wrong: Learned / postpone offered");
+        key("1");   // postpone 1 day, go on
+
+        var answered = 1, guard = 0;
+        while (vis("screen-quiz") && guard++ < 10) {
+          var it = itemNow();
+          var question = /\?$/.test(it.prompt);
+          if (!question) {
+            type("Sì, " + shortest(it));
+            ok($("answer").className !== "correct", "right: statements don't take \"sì\"");
+          }
+          var answer = (question && answered % 2 ? "Sì, " : "") + shortest(it) + (answered % 2 ? "." : "");
+          type(answer);
+          ok($("answer").className === "correct", "right: accepted at once: " + answer);
+          ok(vis("next") && vis("mark"), "right: Next and marks shown");
+          answered++;
+          if (answered === 3) key("Enter"); else $("next").click();
+        }
+        ok(vis("screen-result"), "result: shown after " + answered + " answers");
+        ok(answered === 6, "result: 3 phrases + 3 repeats answered");
+        ok($("score").textContent === "83%", "result: score " + $("score").textContent);
+
+        // Saved progress and points.
+        var saved = JSON.parse(w.localStorage.getItem(KEY));
+        var today = w.Core.Progress.dayKey(Date.now());
+        ok(saved && saved.points[today] === 5, "saved: 5 points today");
+        ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1 && saved.items[first.id].due !== null, "saved: mistake and postponement");
+
+        $("main-page").click();
+        ok(vis("screen-start") && $("today-points").textContent === "5", "main page: today's points");
+        ok($("n-postponed").textContent === "(1)", "main page: 1 postponed");
+
+        // List of phrases: filter and search (also in translations).
+        $("show-list").click();
+        $("list-filter").value = "postponed";
+        $("list-filter").dispatchEvent(new w.Event("change"));
+        ok($("list-body").children.length === 1, "list: 1 postponed phrase");
+        $("list-filter").value = "everything";
+        $("list-filter").dispatchEvent(new w.Event("change"));
+        $("list-search").value = "postman";
+        $("list-search").dispatchEvent(new w.Event("input"));
+        ok($("list-body").children.length === 1 && $("list-body").textContent.indexOf("gliele consegna") !== -1, "list: search by translation");
+        $("list-back").click();
+
+        // Learned cancels the repeats; Stop goes back at once.
+        d.querySelector('input[name="filter"][value="mixed"]').click();
+        $("count").value = "2";
+        $("start").click();
+        var learned = itemNow();
+        type("xyz");
+        $("check").click();
+        ok($("progress").textContent === "1 / 5", "learned: repeats scheduled");
+        key("e");
+        ok($("progress").textContent === "2 / 2", "learned: repeats cancelled (" + $("progress").textContent + ")");
+        $("stop").click();
+        ok(vis("screen-start"), "stop: back on the start screen");
+        ok($("overview").textContent.indexOf("Learned 1 of") === 0, "stop: learned phrase counted");
+        ok(JSON.parse(w.localStorage.getItem(KEY)).items[learned.id].learned === true, "learned: saved");
+
+        // Accent buttons insert at the cursor and keep the instant check.
+        $("start").click();
+        $("answer").value = "d";
+        $("answer").setSelectionRange(1, 1);
+        var aButton = Array.prototype.filter.call(d.querySelectorAll("button.accent"), function (b) { return b.textContent === "à"; })[0];
+        aButton.click();
+        ok($("answer").value === "dà", "accents: à inserted at the cursor (" + $("answer").value + ")");
+        ok(d.querySelectorAll("button.accent").length === 9, "accents: 9 buttons");
+
+        // Phone width: no horizontal scrolling.
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "layout: no horizontal scroll at 390px");
+        $("stop").click();
+      } catch (e) { return finish(e); }
+
+      // Landing page: today's points of the trainer.
+      load("../index.html", function (w2, d2) {
+        try {
+          ok(d2.getElementById("today-points").textContent === "5", "landing: total points today");
+          ok(d2.querySelectorAll(".trainer-link").length === 1 && /Today: 5/.test(d2.querySelector(".trainer-link").textContent), "landing: trainer card with points");
+          ok(d2.querySelector(".trainer-link").getAttribute("href") === "trainers/pronomi/index.html", "landing: link to the trainer");
+          finish();
+        } catch (e) { finish(e); }
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
