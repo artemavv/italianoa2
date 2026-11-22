@@ -149,9 +149,9 @@ assert.deepStrictEqual(P.notesFor({ verb: "a", it: "q" }, multi), ["x"]);
 assert.deepStrictEqual(P.notesFor({ verb: "c", it: "q" }, multi), []);
 assert.ok(all.filter((p) => p.verb === "pensare" && p.it === "al futuro").every((p) => pack.notesFor(p).length === 1));
 
-// Every phrase with an apostrophe has a note that explains it.
+// Every phrase with an apostrophe has a note that explains it (elision / apostrophe).
 for (const p of D.phrases.filter((x) => x.it.includes("'")))
-  if (!notesOf(p.v, p.it).some((n) => n.includes("apostrophe"))) fail(`no apostrophe note for "${p.v} ${p.it}"`);
+  if (!notesOf(p.v, p.it).some((n) => /apostrophe|elide/.test(n))) fail(`no apostrophe note for "${p.v} ${p.it}"`);
 
 // ---- Breakdown of articulated prepositions: "dei = di + i" ----
 

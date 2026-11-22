@@ -193,62 +193,62 @@ globalThis.PRONOMI_DATA = {
   notes: [
     // Direct pronouns
     {
-      text: "**lo** replaces a masculine singular noun (*il pane* → *lo*), **la** a feminine singular one (*la pasta* → *la*). Plural: **li** (masculine) and **le** (feminine).",
+      text: "The direct object pronoun **lo** replaces a masculine singular noun (*il pane* → *lo*), while **la** replaces a feminine singular noun (*la pasta* → *la*). Their plural forms are **li** for masculine nouns and **le** for feminine nouns.",
       for: ["direct:lo", "direct:la", "direct:li", "direct:le"]
     },
     {
-      text: "Before a verb starting with a vowel, **lo** and **la** become **l'**: *l'aspetto*, *l'apro*. The plurals **li** and **le** never do: *li aspetto*, *le invito*.",
+      text: "Before a verb starting with a vowel (or silent *h*), the singular direct object pronouns **lo** and **la** elide to **l'** (*l'aspetto*, *l'apro*). The plural pronouns **li** and **le** never elide (*li aspetto*, *le invito*).",
       for: ["direct:l'"]
     },
     {
-      text: "*l'autobus* has the article *l'*, but the pronoun depends on the verb: *prendo* starts with a consonant, so it is **lo prendo**.",
+      text: "Elision of a direct object pronoun depends on the initial letter of the verb that follows it, not the noun it replaces. Although *l'autobus* uses the elided article *l'*, the verb *prendo* begins with a consonant, so the pronoun remains unelided (**lo prendo**).",
       for: ["article"]
     },
     {
-      text: "A group of men and women counts as masculine: *Marco e Giulia* → **li**. Only an all-female group takes **le**.",
+      text: "In Italian, a mixed-gender group is grammatically masculine and is replaced by the masculine plural pronoun **li** (*Marco e Giulia* → **li**). The feminine plural pronoun **le** is used exclusively for all-female groups.",
       for: ["group"]
     },
     {
-      text: "**aspettare** (wait for), **ascoltare** (listen to) and **cercare** (look for) take a direct object in Italian, with no preposition, so they use the direct pronouns *lo, la, li, le*.",
+      text: "The verbs **aspettare** ('to wait for'), **ascoltare** ('to listen to'), and **cercare** ('to look for') are transitive in Italian and take a direct object without a preposition; therefore, they require the direct object pronouns *lo, la, li, le*.",
       for: ["direct-verb"]
     },
     // Indirect pronouns
     {
-      text: "**gli** means *to him*. In everyday Italian it also means *to them* (*a loro*): *gli dà un regalo* can mean she gives him or them a present.",
+      text: "The indirect object pronoun **gli** means 'to him'. In contemporary standard and spoken Italian, **gli** is also commonly used in place of *loro* to mean 'to them' (*gli dà un regalo* can mean 'she gives a present to him' or 'to them').",
       for: ["indirect:gli"]
     },
     {
-      text: "**le** means *to her* here (indirect). Don't mix it up with the direct **le** = *them* (feminine): *le vedo* = I see them.",
+      text: "As an indirect object pronoun, **le** means 'to her' (*le telefono* = 'I phone her'). Do not confuse it with the feminine plural direct object pronoun **le**, which means 'them' (*le vedo* = 'I see them').",
       for: ["indirect:le"]
     },
     {
-      text: "For *to them*, formal Italian puts **loro** after the verb: *mando loro un messaggio*. In everyday speech **gli** before the verb is more common: *gli mando un messaggio*. Both are accepted.",
+      text: "To express 'to them', formal Italian uses the stressed indirect pronoun **loro** placed after the verb without a preposition (*mando loro un messaggio*). In everyday usage, **gli** placed before the verb is more common (*gli mando un messaggio*). Both forms are accepted.",
       for: ["loro"]
     },
     {
-      text: "**telefonare**, **rispondere** and **chiedere** take **a** + person in Italian (*telefono a Marco*), so the person becomes an indirect pronoun: *gli telefono*, even where English uses a direct object (*I phone him*).",
+      text: "The verbs **telefonare** ('to phone'), **rispondere** ('to answer'), and **chiedere** ('to ask') are followed by the preposition **a** + person in Italian (*telefono a Marco*). Consequently, they require indirect object pronouns (*gli telefono*), even where English uses a direct object.",
       for: ["a-verb"]
     },
     {
-      text: "With **piacere** the thing you like is the subject, and the person who likes it is an indirect pronoun: *mi piace la pizza* = pizza is pleasing to me. **servire** (to need) and **mancare** (to miss) work the same way. *a Marco* → *gli*, *a me* → *mi*, *a noi* → *ci*.",
+      text: "With the verb **piacere** ('to be pleasing to'), the thing liked is the grammatical subject, and the person experiencing the feeling is expressed by an indirect object pronoun (*mi piace la pizza* = 'pizza is pleasing to me'; *a Marco* → *gli*, *a me* → *mi*, *a noi* → *ci*). Verbs like **servire** ('to be needed') and **mancare** ('to be missed') follow the same construction.",
       for: ["piacere"]
     },
     // Both
     {
-      text: "The question speaks to you, so the answer speaks back: *mi* (me) becomes *ti* (you), *ti* becomes *mi*, *ci* (us) becomes *vi* (you all), *vi* becomes *ci*.",
+      text: "In conversational exchanges, first- and second-person pronouns shift perspective between question and answer: **mi** ('me' / 'to me') becomes **ti** ('you' / 'to you') and vice versa, while **ci** ('us' / 'to us') becomes **vi** ('you all' / 'to you all') and vice versa.",
       for: ["swap"]
     },
     {
-      text: "With **volere**, **potere** and **dovere** + infinitive the pronoun goes either before the conjugated verb or at the end of the infinitive, which drops its final *-e*: *lo voglio comprare* = *voglio comprarlo*. Both are accepted.",
+      text: "With modal verbs (**volere**, **potere**, **dovere**) followed by an infinitive, an unstressed pronoun can either precede the conjugated modal verb (*lo voglio comprare*) or attach directly to the end of the infinitive as an enclitic pronoun, dropping the final *-e* (*voglio comprarlo*). Both positions are accepted.",
       for: ["modal"]
     },
     // Combined pronouns
     {
-      text: "Before **lo, la, li, le, ne**, the indirect pronouns *mi, ti, ci, vi* become **me, te, ce, ve**: *mi* + *lo* → *me lo*, *ti* + *lo* → *te lo*. The indirect pronoun always comes first.",
+      text: "When combined with the direct object pronouns **lo, la, li, le** or the partitive pronoun **ne**, the indirect object pronouns *mi, ti, ci, vi* change their final *-i* to *-e*, becoming **me, te, ce, ve** (*mi* + *lo* → *me lo*, *ti* + *lo* → *te lo*). The indirect object pronoun always precedes the direct object pronoun.",
       for: ["combined:me *", "combined:te *", "combined:ce *", "combined:ve *"]
     },
     {
-      text: "**gli** and **le** (to him / to her / to them) both become **glie-** and join the direct pronoun in one word: *glielo, gliela, glieli, gliele*. So *gliela do* can mean *I give it to him*, *to her* or *to them*.",
+      text: "In combined pronoun constructions, both **gli** ('to him' / 'to them') and **le** ('to her') become **glie-** and merge with the direct object pronoun into a single word (*glielo, gliela, glieli, gliele*). Therefore, *gliela do* can mean 'I give it to him', 'to her', or 'to them'.",
       for: ["combined:glie*"]
     }
   ]

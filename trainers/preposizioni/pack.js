@@ -145,9 +145,7 @@
       "<li><strong>Present tense</strong> phrases (\"She goes…\") need the verb conjugated for that subject: <em>va al cinema</em>.</li>" +
       "<li>The subject pronoun is not required (<em>io, tu, lui/lei, noi, voi, loro</em>), but it is accepted if you add it.</li>" +
       "<li>Subjects: I = io, you = tu, he / she = third person singular (lui / lei, same verb form), we = noi, y'all = voi, they = loro.</li>" +
-      "<li>Stuck on a noun? Click the underlined English noun in the phrase to see it in Italian (without the article).</li>" +
-      "<li>After each answer you can mark the phrase <strong>Learned</strong> (never shown again) or postpone it to be repeated in 1, 3 or 5 days. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> repeat in 1 / 3 / 5 days, <kbd>Enter</kbd> next phrase. Your progress is saved in this browser.</li>" +
-      "<li>Accents count (<em>dà</em> ≠ <em>da</em>); use the buttons under the field. Capital letters and extra spaces don't matter.</li>" +
+      "<li>A clicked noun is translated without the article (<em>cinema</em>, not <em>il cinema</em>): choosing the article is part of the exercise.</li>" +
     "</ul>";
 
   function pack(data) {

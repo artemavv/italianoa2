@@ -140,10 +140,7 @@
       "<li>Questions are asked to you, so answer for yourself: <em><u>Mi</u> dai <u>il libro</u>?</em> → <em>te lo do</em>. Statements keep their subject: <em>Paolo scrive <u>a Giulia</u>.</em> → <em>le scrive</em>.</li>" +
       "<li>Keep the rest of the sentence: <em>La nonna dà un regalo <u>ai bambini</u>.</em> → <em>gli dà un regalo</em>. Words like <em>oggi</em>, <em>stasera</em> or <em>a scuola</em> may be left out: <em>Vedi <u>Maria</u> oggi?</em> → <em>la vedo</em>.</li>" +
       "<li>With <em>volere</em>, <em>potere</em>, <em>dovere</em> both word orders are accepted: <em>lo voglio comprare</em> or <em>voglio comprarlo</em>.</li>" +
-      "<li>The subject is not needed, but it is accepted (<em>io lo compro</em>), and so is <em>sì</em> before an answer to a question. Capital letters, extra spaces and the final full stop or question mark don't matter.</li>" +
-      "<li>Not sure what the sentence means? Click <strong>Show translation</strong>.</li>" +
-      "<li>After each answer you can mark the phrase <strong>Learned</strong> (never shown again) or postpone it to be repeated in 1, 3 or 5 days. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> repeat in 1 / 3 / 5 days, <kbd>Enter</kbd> next phrase. Your progress is saved in this browser.</li>" +
-      "<li>Accents count (<em>dà</em> ≠ <em>da</em>); use the buttons under the field.</li>" +
+      "<li>The subject is not needed, but it is accepted (<em>io lo compro</em>), and so is <em>sì</em> before an answer to a question.</li>" +
     "</ul>";
 
   function pack(data) {

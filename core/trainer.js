@@ -8,7 +8,8 @@
 //   title        heading of the card ("Pronomi")
 //   lead         one-line plain-text introduction on the start screen
 //   howTo        HTML (trusted, written by the pack author) for the
-//                "How to answer" box on the start screen
+//                "How to answer" box on the start screen (collapsed
+//                until the user opens it)
 //   storageKey   localStorage key of the saved progress ("pronomi.progress.v1")
 //   items        the static list of ALL items (see below), built once
 //   filter       optional choice on the start screen, e.g. pronoun type:
@@ -76,7 +77,7 @@
 
       '<section id="screen-start">' +
         (pack.lead ? '<p class="lead">' + esc(pack.lead) + '</p>' : "") +
-        (pack.howTo ? '<div class="notes"><h2>How to answer</h2>' + pack.howTo + '</div>' : "") +
+        (pack.howTo ? '<details class="notes how-to" id="how-to"><summary>How to answer</summary>' + pack.howTo + '</details>' : "") +
         '<p class="today">Today\'s points: <strong id="today-points">0</strong></p>' +
         '<p id="overview" class="overview"></p>' +
         '<form id="start-form">' +

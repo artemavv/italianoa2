@@ -57,6 +57,20 @@ const keys = TRAINERS.map((t) => t.storageKey);
 if (new Set(keys).size !== keys.length) fail("trainers.js: two trainers share a storage key");
 for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key "${k}" should look like "name.progress.v1"`);
 
+// The landing page explains the general features once; the trainers'
+// "How to answer" boxes do not repeat them.
+{
+  const home = read("index.html");
+  for (const topic of ["Spaced repetition", "Mistakes come back", "Red and green letters", "accepted at once", "Accents matter", "Translations"])
+    if (!home.includes(topic)) fail(`index.html: "How training works" lacks "${topic}"`);
+  for (const t of TRAINERS) {
+    const howTo = read(path.dirname(t.href) + "/pack.js").match(/var HOW_TO =([\s\S]*?);\n/);
+    if (!howTo) { fail(`${t.href}: no HOW_TO in pack.js`); continue; }
+    for (const general of ["Hotkeys", "Learned</strong>", "Accents count", "Capital letters"])
+      if (howTo[1].includes(general)) fail(`${t.title}: "How to answer" repeats "${general}" (explained on the main page)`);
+  }
+}
+
 // The landing page loads what home.js needs.
 assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["core/progress.js", "trainers.js", "home.js"]);
 
@@ -116,7 +130,7 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
   const rows = csv.split("\r\n").filter(Boolean);
   assert.strictEqual(rows[0], "Phrase,Translation,Correct answer,Notes");
   assert.strictEqual(rows.length, pack.items.length + 1);
-  assert.ok(rows.includes('Compri il pane?,Are you buying the bread?,lo compro,"lo replaces a masculine singular noun (il pane → lo), la a feminine singular one (la pasta → la). Plural: li (masculine) and le (feminine)."'));
+  assert.ok(rows.includes('Compri il pane?,Are you buying the bread?,lo compro,"The direct object pronoun lo replaces a masculine singular noun (il pane → lo), while la replaces a feminine singular noun (la pasta → la). Their plural forms are li for masculine nouns and le for feminine nouns."'));
   assert.ok(rows.some((r) => r.startsWith("Vuoi comprare la torta?,Do you want to buy the cake?,la voglio comprare / voglio comprarla,")));
   assert.ok(!/\*/.test(csv), "notes in the CSV should have no markup");
 

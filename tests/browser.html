@@ -65,7 +65,10 @@
         var key = function (k) { d.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); };
         var shortest = function (item) { return w.Core.Text.expandOptional(item.answer).pop(); };
 
-        // Start screen.
+        // Start screen: "How to answer" is collapsed until opened.
+        ok(!$("how-to").open, "start: 'How to answer' collapsed by default");
+        $("how-to").querySelector("summary").click();
+        ok($("how-to").open && $("how-to").querySelector("li").offsetHeight > 0, "start: 'How to answer' opens on click");
         ok($("n-all").textContent === "(" + items.length + ")", "start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelector('input[value="due"]').disabled, "start: empty 'due' set is disabled");
         ok(d.querySelectorAll(".pane").length === 4, "start: 4 reference panes");
@@ -193,6 +196,7 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "prep start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 2, "prep start: 2 reference panes");
+        ok(!$("how-to").open, "prep start: 'How to answer' collapsed by default");
         d.querySelector('input[name="filter"][value="infinitive"]').click();
         var inf = items.filter(function (i) { return i.form === "infinitive"; });
         ok($("n-all").textContent === "(" + inf.length + ")", "prep filter infinitive: " + $("n-all").textContent);
@@ -240,6 +244,11 @@
           var links = d2.querySelectorAll(".trainer-link");
           ok(d2.getElementById("today-points").textContent === "7", "landing: total points today " + d2.getElementById("today-points").textContent);
           ok(links.length === 2, "landing: 2 trainer cards");
+          var info = d2.getElementById("how-it-works");
+          ok(info && !info.open, "landing: 'How training works' collapsed by default");
+          ok(info && info.compareDocumentPosition(d2.getElementById("trainer-list")) & w2.Node.DOCUMENT_POSITION_PRECEDING, "landing: 'How training works' under the list");
+          info.querySelector("summary").click();
+          ok(info.open && info.querySelectorAll("li").length === 6 && info.querySelector("li").offsetHeight > 0, "landing: 'How training works' opens, 6 points");
           ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
           ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 3/.test(links[1].textContent), "landing: Preposizioni card with points");
           finish();

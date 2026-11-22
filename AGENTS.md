@@ -57,7 +57,7 @@ Plain static pages: HTML, CSS and vanilla JavaScript. No build step, no dependen
 ## Layout
 
 ```
-index.html, home.js     landing page: list of trainers + today's points
+index.html, home.js     landing page: list of trainers, today's points, "How training works"
 trainers.js             the list of trainers (title, page, storage key, description)
 core/                   shared by all trainers
   text.js               answer normalisation, optional words, letter-by-letter diff, note markup
@@ -81,7 +81,8 @@ Scripts on a trainer page load in this order: `core/text.js`, `core/session.js`,
 
 ## Trainer behaviour (core, same for every trainer)
 
-- **Start screen:** today's points, overall progress (learned phrases, correct answers, mistakes), and the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (default 7, max 50, capped at what is available) and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined; Preposizioni: Mixed / Infinitive only / Present tense only). Buttons: Start, See all phrases, Reset progress (asks for confirmation, also erases points).
+- **Landing page:** the trainers with today's points, and a collapsible "How training works" box (collapsed by default) explaining the features common to all trainers: spaced repetition and hotkeys, repeats of mistakes, red/green letters, instant acceptance, accents, translations. A trainer's "How to answer" box covers only what is specific to it; the tests check it does not repeat the general points.
+- **Start screen:** a collapsible "How to answer" box (collapsed by default), today's points, overall progress (learned phrases, correct answers, mistakes), and the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (default 7, max 50, capped at what is available) and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined; Preposizioni: Mixed / Infinitive only / Present tense only). Buttons: Start, See all phrases, Reset progress (asks for confirmation, also erases points).
 - **A run:** phrases due for a repeat come first; otherwise the order is random. The prompt shows the words to work on underlined (Pronomi), or English nouns as buttons that reveal the Italian noun (Preposizioni). "Show translation" reveals the translation when the trainer has one (Pronomi); it is shown anyway after the answer. A hint line and a coloured tag (pronome diretto / indiretto / pronomi combinati; modo Infinito / tempo Presente) are shown above the field.
 - **Answer checking:** as soon as the typed text is a correct answer, the field turns green and "Next" appears (no auto-advance). Otherwise "Check" (or Enter) replaces the field by the typed text marked letter by letter against the closest accepted answer: right letters green, wrong or extra letters red, missing letters as red underscores; then the "Correct answer:" line. Comparison ignores capitals, extra spaces, the final `.` `?` `!` and curly vs straight apostrophes; accents count.
 - **After every answer:** a breakdown line when relevant ("**gliela** = gli / le + la", "**dei** = di + i"), the usage notes that apply ("Note: …"), the phrase's own statistics, and the buttons Learned (never offered again) / Repeat in 1 day / in 3 days / in 5 days, which go straight to the next phrase.
@@ -132,7 +133,7 @@ Same format as in the first project (sets `PREPOSIZIONI_DATA`):
 
 Every entry gives one infinitive item and one per person (121 entries → 847 items). Item ids are `verb|phrase|person` (`inf` for the infinitive), exactly as in the first project, and the storage key is the same, so progress saved by the old page on the same origin carries over. Changing a phrase's `v` or `it` resets its progress. The breakdown line explains articulated prepositions (al, dei, nell', …).
 
-The tests check: verbs complete; every noun found in both languages; possessives kept; alternatives valid; every articulated form used and explained; unique ids and prompts; notes point at existing phrases, apply somewhere, and every phrase gets at least one; phrases with an apostrophe get the apostrophe note.
+The tests check: verbs complete; every noun found in both languages; possessives kept; alternatives valid; every articulated form used and explained; unique ids and prompts; notes point at existing phrases, apply somewhere, and every phrase gets at least one; phrases with an apostrophe get a note about elision (one that mentions "apostrophe" or "elide").
 
 ## Adding a trainer
 

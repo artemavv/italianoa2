@@ -243,7 +243,7 @@ for (const [prompt, answer] of examples) {
 }
 // Combined entries get their breakdown, and the swap note where tagged.
 assert.strictEqual(P.breakdownFor(items.find((i) => i.prompt === "Mi dai il libro?"))[0].parts, "ti + lo");
-assert.ok(P.notesFor(items.find((i) => i.prompt === "Mi dai il libro?"), D).some((t) => t.includes("*mi* (me) becomes *ti*")));
+assert.ok(P.notesFor(items.find((i) => i.prompt === "Mi dai il libro?"), D).some((t) => /\*\*mi\*\*.*becomes \*\*ti\*\*/.test(t)));
 
 if (problems.length) {
   console.error(problems.join("\n"));

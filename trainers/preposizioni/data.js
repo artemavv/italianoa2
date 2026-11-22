@@ -331,11 +331,11 @@ globalThis.PREPOSIZIONI_DATA = {
 
   notes: [
     {
-      text: "With sports and games, **giocare** takes **a**, and no article: *giocare a calcio*, *a carte*, *a tennis*. To say who you play with, use **con**: *giocare con gli amici*.",
+      text: "The verb **giocare** uses the simple preposition **a** (without an article) before sports and games (e.g., *giocare a calcio*, *a carte*, *a tennis*). To indicate companionship, use the simple preposition **con** (e.g., *giocare con gli amici*).",
       for: [{ v: "giocare", it: ["a calcio", "a carte", "con gli amici"] }]
     },
     {
-      text: "To go to a person, or to be at their place or shop, use **da** + article: *andare dal medico*, *dai nonni*, *comprare il pane dal panettiere*. For a place as such, use **a** or **in**: *andare al cinema*, *in banca*.",
+      text: "To express motion toward or location at a person's home, office, or shop, Italian uses the articulated preposition **da** + definite article (e.g., *andare dal medico*, *dai nonni*, *comprare il pane dal panettiere*). For places or institutions as locations, use **a** or **in** (e.g., *andare al cinema*, *in banca*).",
       for: [
         { v: "andare",   it: ["dal medico", "dai nonni", "dagli amici"] },
         { v: "comprare", it: ["il pane dal panettiere"] },
@@ -343,14 +343,14 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "Cities take **a**: *abitare a Milano*. Countries and regions take **in**, with no article: *vivere in Spagna*, *in Italia*. Also **in** for general areas: *in centro*, *in campagna*, *in città*.",
+      text: "With verbs of state or residence (such as *abitare* or *vivere*), names of cities and towns use the simple preposition **a** (e.g., *abitare a Milano*), while countries, regions, and large geographical areas use the simple preposition **in** without an article (e.g., *vivere in Spagna*, *in Italia*). General, undefined areas also use **in** (e.g., *in centro*, *in campagna*, *in città*).",
       for: [
         { v: "abitare", it: ["a Milano", "in Italia", "in centro", "in campagna"] },
         { v: "vivere",  it: ["in città", "in Spagna"] }
       ]
     },
     {
-      text: "Travelling by a means of transport takes **in**, with no article: *in treno*, *in aereo*. But *getting on* a train or bus is **salire su** + article: *sul treno*, *sull'autobus*. Cars are the exception: *salire in macchina*.",
+      text: "Means of transport generally use the simple preposition **in** without an article (e.g., *in treno*, *in aereo*). However, with the verb **salire** (to get on/board), public or large vehicles use **su** + definite article (e.g., *sul treno*, *sull'autobus*), whereas cars use **in** (e.g., *salire in macchina*).",
       for: [
         { v: "viaggiare", it: ["in treno", "in aereo"] },
         { v: "partire",   it: ["in treno"] },
@@ -359,15 +359,15 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "**partire per** = leave *for* a place: *per Roma*. **partire da** = leave *from* a place: *da Milano*.",
+      text: "The verb **partire** uses the simple preposition **per** to indicate destination (e.g., *partire per Roma*) and the preposition **da** to indicate point of origin or departure (e.g., *partire da Milano*).",
       for: [{ v: "partire", it: ["per Roma", "da Milano"] }]
     },
     {
-      text: "English 'think about' is **pensare a** + article: *pensare al futuro*. Don't mix it up with **parlare di** (talk about): *parlare di lavoro*.",
+      text: "The verb **pensare** is followed by the preposition **a** (simple or articulated) to mean 'to think about' (e.g., *pensare a Marco*, *pensare al futuro*). Do not confuse it with **parlare di** ('to talk about', e.g., *parlare di lavoro*).",
       for: [{ v: "pensare" }]
     },
     {
-      text: "*At/to home* is **a casa**, with no article, even with a possessive: *a casa mia*. **In casa** means *inside the house*. To go to someone's home, use **da**: *da Marco*.",
+      text: "The noun *casa* uses the simple preposition **a** without an article to express location at or motion toward home, even when modified by a possessive adjective (e.g., *a casa*, *a casa mia*). *In casa* means 'inside the house', while motion toward someone else's home uses **da** (e.g., *da Marco*).",
       for: [
         { v: "venire",   it: ["a casa mia"] },
         { v: "tornare",  it: ["a casa"] },
@@ -379,14 +379,14 @@ globalThis.PREPOSIZIONI_DATA = {
 
     // ---- Places: a / in / da ----
     {
-      text: "With motion verbs, cities take **a**: *andare a Roma*, *arrivare a Napoli*. Countries take **in**, with no article: *andare in Italia*.",
+      text: "With verbs of motion (such as *andare* or *arrivare*), cities use the simple preposition **a** (e.g., *andare a Roma*, *arrivare a Napoli*), whereas countries and regions use the simple preposition **in** without an article (e.g., *andare in Italia*).",
       for: [
         { v: "andare",   it: ["a Roma", "in Italia"] },
         { v: "arrivare", it: ["a Napoli"] }
       ]
     },
     {
-      text: "Places used for their usual purpose often take **in** or **a** with **no article**: *in banca* (at the bank), *in ufficio*, *in biblioteca*, *in cucina*, *a scuola*. Compare *al cinema* or *al ristorante*, where the article stays.",
+      text: "Common places visited for their habitual function often use the simple prepositions **in** or **a** without an article (e.g., *in banca*, *in ufficio*, *in biblioteca*, *in cucina*, *a scuola*). Other public venues require an articulated preposition (e.g., *al cinema*, *al ristorante*).",
       for: [
         { v: "andare",   it: ["in banca", "a scuola"] },
         { v: "lavorare", it: ["in ufficio", "in banca"] },
@@ -397,7 +397,7 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "A specific place (a venue, shop, bar, restaurant, station, party) takes **a** + article, meaning *at* or *to*: *al cinema*, *al bar*, *al ristorante*, *alla stazione*, *alla festa*, *all'università*.",
+      text: "Specific public venues, commercial establishments, and events generally use the articulated preposition **a** + definite article to express location or direction (e.g., *al cinema*, *al bar*, *al ristorante*, *alla stazione*, *alla festa*, *all'università*).",
       for: [
         { v: "andare",   it: ["al cinema", "allo stadio"] },
         { v: "venire",   it: ["alla festa"] },
@@ -412,7 +412,7 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "Plural places always take the article, so **in** merges with it: *negli uffici*, *nelle scuole*, *nei ristoranti*. The same goes for one specific place: *nel parco*, *nell'ospedale*, *nello stadio*, *nella camera*.",
+      text: "Plural nouns denoting places require the definite article, so the preposition **in** combines with it to form an articulated preposition (e.g., *negli uffici*, *nelle scuole*, *nei ristoranti*). The same rule applies when referring to specific, delimited places (e.g., *nel parco*, *nell'ospedale*, *nello stadio*, *nella camera*).",
       for: [
         { v: "lavorare", it: ["negli uffici", "nelle scuole", "nell'ospedale"] },
         { v: "mangiare", it: ["nei ristoranti"] },
@@ -422,14 +422,14 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "The sea and lakes take **a** + article: *al mare*, *al lago*. Mountains and the countryside take **in** with no article: *in montagna*, *in campagna*.",
+      text: "In standard Italian usage, the sea and lakes use the articulated preposition **a** + definite article (e.g., *al mare*, *al lago*), whereas mountains and the countryside use the simple preposition **in** without an article (e.g., *in montagna*, *in campagna*).",
       for: [
         { v: "andare", it: ["al mare"] },
         { v: "fare",   it: ["una gita al lago"] }
       ]
     },
     {
-      text: "Where you come or leave *from* is **da** (+ article): *venire da Napoli*, *uscire dal cinema*, *arrivare dalla stazione*.",
+      text: "Origin, provenance, or movement out of a place is expressed with the preposition **da**, simple before cities (e.g., *venire da Napoli*) and articulated before common nouns (e.g., *uscire dal cinema*, *arrivare dalla stazione*).",
       for: [
         { v: "venire",   it: ["da Napoli"] },
         { v: "uscire",   it: ["dal cinema", "dall'ufficio", "dallo stadio"] },
@@ -437,25 +437,25 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "*Uscire di casa* (leave the house) is a fixed expression with **di**. For other places, **uscire** takes **da**: *uscire dal cinema*.",
+      text: "*Uscire di casa* ('to leave the house') is an idiomatic fixed expression using the simple preposition **di** without an article. With other places, **uscire** uses **da** + definite article (e.g., *uscire dal cinema*).",
       for: [{ v: "uscire", it: ["di casa"] }]
     },
     {
-      text: "**tornare a** / **in** = go back *to* a place: *tornare a casa*, *in Italia*. **tornare da** = come back *from*: *tornare dalla scuola*, *dal lavoro*, *dalle vacanze*.",
+      text: "The verb **tornare** uses **a** or **in** to indicate returning to a destination (e.g., *tornare a casa*, *tornare in Italia*) and **da** (simple or articulated) to indicate returning from a place (e.g., *tornare dalla scuola*, *dal lavoro*, *dalle vacanze*).",
       for: [{ v: "tornare" }]
     },
     {
-      text: "*Work from home* is **da casa**: *lavorare da casa*. Compare **a casa** = at home.",
+      text: "To indicate working remotely from home, Italian uses the simple preposition **da** without an article (e.g., *lavorare da casa*), contrasting with *a casa* ('at home').",
       for: [{ v: "lavorare", it: ["da casa"] }]
     },
     {
-      text: "*On foot* is the fixed expression **a piedi**, not *in*: *andare a piedi*. (*In piedi* means *standing*.) Other means of transport take **in**: *in treno*, *in macchina*.",
+      text: "The phrase *a piedi* ('on foot') is an idiomatic expression using the simple preposition **a** (whereas *in piedi* means 'standing'). Other means of transport use the simple preposition **in** (e.g., *in treno*, *in macchina*).",
       for: [{ v: "andare", it: ["a piedi"] }]
     },
 
     // ---- Apostrophes (elision before a vowel) ----
     {
-      text: "Before a vowel, the singular article *lo* / *la* becomes **l'**, and a preposition merges with it **with an apostrophe**: *a* + *l'università* = *all'università*, *da* + *l'ufficio* = *dall'ufficio*, *di* + *l'esame* = *dell'esame*, *in* + *l'ospedale* = *nell'ospedale*, *su* + *l'autobus* = *sull'autobus*. No space after the apostrophe. Plurals have none: *negli uffici*, *degli esami*.",
+      text: "Before a singular noun beginning with a vowel, the definite articles *lo* and *la* elide to **l'**, and simple prepositions merge with **l'** using an apostrophe with no space (e.g., *a* + *l'* = *all'università*, *da* + *l'* = *dall'ufficio*, *di* + *l'* = *dell'esame*, *in* + *l'* = *nell'ospedale*, *su* + *l'* = *sull'autobus*). Plural articulated prepositions do not elide (e.g., *negli uffici*, *degli esami*).",
       for: [
         { v: "uscire",   it: ["dall'ufficio"] },
         { v: "studiare", it: ["all'università"] },
@@ -465,20 +465,20 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "Before a vowel, the singular article *lo* / *la* becomes **l'** (with an apostrophe): *l'autobus*, *l'esame*. **per** does not merge with the article, so it stays separate: *per l'esame*.",
+      text: "Before a singular noun starting with a vowel, the definite articles *lo* and *la* elide to **l'** (e.g., *l'autobus*, *l'esame*). Unlike *a*, *di*, *da*, *in*, and *su*, the preposition **per** never contracts with the definite article and remains separate (e.g., *per l'esame*).",
       for: [
         { v: "aspettare", it: ["l'autobus alla fermata"] },
         { v: "studiare",  it: ["per l'esame"] }
       ]
     },
     {
-      text: "Feminine *una* is shortened to **un'** (with an apostrophe) before a vowel: *un'azienda*. Masculine *un* never takes an apostrophe: *un amico*.",
+      text: "Before a feminine singular noun beginning with a vowel, the indefinite article *una* elides to **un'** with an apostrophe (e.g., *un'azienda*). The masculine indefinite article *un* never takes an apostrophe (e.g., *un amico*).",
       for: [{ v: "lavorare", it: ["per un'azienda"] }]
     },
 
     // ---- People: a / con / per / di ----
     {
-      text: "The person who receives the action takes **a** (+ article): *telefonare a Maria*, *scrivere a un amico*, *dare un libro a Luca*. English 'call someone' is **telefonare a** someone.",
+      text: "The indirect object—indicating the person who receives an action—is introduced by the preposition **a**, simple before proper names or indefinite articles (e.g., *telefonare a Maria*, *scrivere a un amico*, *dare un libro a Luca*) and articulated before definite nouns (e.g., *dare un bacio alla mamma*). Note that **telefonare** is intransitive in Italian and requires **a**.",
       for: [
         { v: "telefonare", it: ["a Maria", "al dottore", "alla mamma", "ai nonni"] },
         { v: "scrivere",   it: ["a un amico", "agli amici"] },
@@ -486,7 +486,7 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "**con** = with. Unlike **a**, **di**, **da**, **in** and **su**, it does not merge with the article: *con il professore*, *con la famiglia*, *con gli amici*, *con un amico*.",
+      text: "The preposition **con** ('with') does not form articulated prepositions in modern standard Italian; it remains separate before definite and indefinite articles (e.g., *con il professore*, *con la famiglia*, *con gli amici*, *con un amico*).",
       for: [
         { v: "parlare",  it: ["con un amico", "con il professore"] },
         { v: "vivere",   it: ["con un amico"] },
@@ -501,11 +501,11 @@ globalThis.PREPOSIZIONI_DATA = {
       ]
     },
     {
-      text: "Possessives normally take the article: *con **i** miei genitori*. With a singular family member it is dropped: *con mia madre*.",
+      text: "Possessive adjectives generally require the definite article (e.g., *con i miei genitori*), except before singular, unmodified kinship nouns, where the article is omitted (e.g., *con mia madre*).",
       for: [{ v: "abitare", it: ["con i miei genitori"] }]
     },
     {
-      text: "**per** = *for*: a person (*un regalo per Anna*), a purpose (*studiare per l'esame*), an employer (*lavorare per un'azienda*), a reason (*viaggiare per lavoro*).",
+      text: "The simple preposition **per** ('for') introduces a recipient or beneficiary (e.g., *un regalo per Anna*), a goal or purpose (e.g., *studiare per l'esame*), an employer (e.g., *lavorare per un'azienda*), or a cause/reason (e.g., *viaggiare per lavoro*).",
       for: [
         { v: "comprare",  it: ["un regalo per Anna"] },
         { v: "studiare",  it: ["per l'esame"] },
@@ -516,38 +516,38 @@ globalThis.PREPOSIZIONI_DATA = {
 
     // ---- Verbs and their specific prepositions ----
     {
-      text: "The topic of a conversation takes **di**: *parlare di lavoro* (about work in general). A specific topic takes the article, and **di** merges with it: *del lavoro*, *dello sport*, *dell'esame*, *della famiglia*, *degli amici*, *delle vacanze*.",
+      text: "The topic of conversation or thought is introduced by the preposition **di**: simple when speaking in general terms (e.g., *parlare di lavoro*) and articulated when referring to a specific topic (e.g., *del lavoro*, *dello sport*, *dell'esame*, *della famiglia*, *degli amici*, *delle vacanze*).",
       for: [
         { v: "parlare", it: ["di lavoro", "dei problemi", "del lavoro", "dello sport", "dell'esame", "della famiglia", "degli amici", "delle vacanze"] }
       ]
     },
     {
-      text: "Means of communication take **a** + article: *parlare al telefono* (on the phone).",
+      text: "Means of telecommunication use the articulated preposition **a** + definite article (e.g., *parlare al telefono*).",
       for: [{ v: "parlare", it: ["al telefono"] }]
     },
     {
-      text: "English 'wait **for**' has no preposition in Italian: *aspettare un amico*, *aspettare l'autobus*. Only the place takes one: *alla stazione*.",
+      text: "The verb **aspettare** ('to wait for') is transitive in Italian and takes a direct object without a preposition (e.g., *aspettare un amico*, *aspettare l'autobus*). Prepositions are used only for adverbial complements, such as location (e.g., *alla stazione*).",
       for: [{ v: "aspettare" }]
     },
     {
-      text: "**scrivere su** + article = write *on* a surface: *sul quaderno*, *sulla lavagna*, *sui muri*, *sulle pagine*. Special case: writing *in* a notebook also takes **su**: *scrivere sul quaderno* (not *nel quaderno*). The tool takes **con**: *con la penna*.",
+      text: "To indicate writing on a surface, Italian uses **su** + definite article (e.g., *scrivere sul quaderno*, *sulla lavagna*, *sui muri*, *sulle pagine*; note that 'in a notebook' translates idiomatically as *sul quaderno*). The instrument used is introduced by **con** (e.g., *con la penna*).",
       for: [{ v: "scrivere", it: ["sul quaderno", "sulla lavagna", "sui muri", "sulle pagine", "con la penna"] }]
     },
     {
-      text: "**su** = *on*, *onto*, and it merges with the article: *salire sul tetto* (climb onto the roof), *sullo scooter*.",
+      text: "The preposition **su** ('on', 'onto') combines with the definite article to form articulated prepositions indicating position on top of or movement onto a surface (e.g., *salire sul tetto*, *sullo scooter*).",
       for: [{ v: "salire", it: ["sul tetto", "sullo scooter"] }]
     },
 
     // ---- Time and fixed expressions ----
     {
-      text: "Clock times take **a** + article (*le ore*): *alle otto*. One o'clock is *all'una* (*a* + *l'*, with an apostrophe), midday *a mezzogiorno*.",
+      text: "Clock times are introduced by the articulated preposition **a** + plural definite article *le* (referring to *le ore*, e.g., *alle otto*). Exceptions are one o'clock, which uses the singular elided form *all'una* (*a* + *l'*), and midday/midnight, which use the simple preposition **a** (e.g., *a mezzogiorno*, *a mezzanotte*).",
       for: [
         { v: "partire", it: ["alle otto"] },
         { v: "cenare",  it: ["alle otto"] }
       ]
     },
     {
-      text: "*In ritardo* (late) is a fixed expression with **in** and no article. The opposite is *in anticipo* (early).",
+      text: "*In ritardo* ('late') and *in anticipo* ('early') are idiomatic adverbial expressions formed with the simple preposition **in** and no article.",
       for: [{ v: "arrivare", it: ["in ritardo"] }]
     }
   ]
