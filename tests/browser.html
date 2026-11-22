@@ -93,7 +93,7 @@
         ok(vis("review") && !vis("answer"), "wrong: typed text replaced by the marked text");
         ok($("marked").querySelectorAll("span.bad, span.missing").length > 0 && $("marked").querySelectorAll("span.ok").length > 0, "wrong: letters marked right and wrong");
         ok($("correct-line").textContent.indexOf(first.answer) !== -1, "wrong: correct answer shown");
-        ok($("progress").textContent === "1 / 6", "wrong: 3 repeats added (" + $("progress").textContent + ")");
+        ok($("progress").textContent === "1 / 5", "wrong: 2 repeats added (" + $("progress").textContent + ")");
         ok(vis("breakdown") && $("breakdown").textContent.indexOf(" = ") !== -1, "wrong: breakdown shown: " + $("breakdown").textContent);
         ok(vis("notes") && $("notes").querySelectorAll(".note").length >= 1, "wrong: notes shown");
         ok(vis("mark"), "wrong: Learned / postpone offered");
@@ -115,17 +115,17 @@
           if (answered === 3) key("Enter"); else $("next").click();
         }
         ok(vis("screen-result"), "result: shown after " + answered + " answers");
-        ok(answered === 6, "result: 3 phrases + 3 repeats answered");
-        ok($("score").textContent === "83%", "result: score " + $("score").textContent);
+        ok(answered === 5, "result: 3 phrases + 2 repeats answered");
+        ok($("score").textContent === "80%", "result: score " + $("score").textContent);
 
         // Saved progress and points.
         var saved = JSON.parse(w.localStorage.getItem(KEY));
         var today = w.Core.Progress.dayKey(Date.now());
-        ok(saved && saved.points[today] === 5, "saved: 5 points today");
+        ok(saved && saved.points[today] === 4, "saved: 4 points today");
         ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1 && saved.items[first.id].due !== null, "saved: mistake and postponement");
 
         $("main-page").click();
-        ok(vis("screen-start") && $("today-points").textContent === "5", "main page: today's points");
+        ok(vis("screen-start") && $("today-points").textContent === "4", "main page: today's points");
         ok($("n-postponed").textContent === "(1)", "main page: 1 postponed");
 
         // List of phrases: filter and search (also in translations).
@@ -147,7 +147,7 @@
         var learned = itemNow();
         type("xyz");
         $("check").click();
-        ok($("progress").textContent === "1 / 5", "learned: repeats scheduled");
+        ok($("progress").textContent === "1 / 4", "learned: repeats scheduled");
         key("e");
         ok($("progress").textContent === "2 / 2", "learned: repeats cancelled (" + $("progress").textContent + ")");
         $("stop").click();
@@ -214,7 +214,7 @@
         type("andare");
         $("check").click();
         ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "prep wrong: correct answer shown");
-        ok($("progress").textContent === "1 / 5", "prep wrong: 3 repeats added (" + $("progress").textContent + ")");
+        ok($("progress").textContent === "1 / 4", "prep wrong: 2 repeats added (" + $("progress").textContent + ")");
         ok(vis("notes"), "prep wrong: notes shown");
         ok(vis("breakdown") === (w.Preposizioni.breakdownFor(first).length > 0), "prep wrong: breakdown when articulated");
         $("next").click();
@@ -227,9 +227,9 @@
           answered++;
           $("next").click();
         }
-        ok(vis("screen-result") && answered === 5 && $("score").textContent === "80%", "prep result: " + $("score").textContent + " after " + answered);
+        ok(vis("screen-result") && answered === 4 && $("score").textContent === "75%", "prep result: " + $("score").textContent + " after " + answered);
         var saved = JSON.parse(w.localStorage.getItem(PREP_KEY));
-        ok(saved && saved.points[w.Core.Progress.dayKey(Date.now())] === 4, "prep saved: 4 points under its own key");
+        ok(saved && saved.points[w.Core.Progress.dayKey(Date.now())] === 3, "prep saved: 3 points under its own key");
         ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1, "prep saved: mistake recorded under " + first.id);
         ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "prep layout: no horizontal scroll at 390px");
       } catch (e) { return finish(e); }
@@ -238,10 +238,10 @@
       load("../index.html", function (w2, d2) {
         try {
           var links = d2.querySelectorAll(".trainer-link");
-          ok(d2.getElementById("today-points").textContent === "9", "landing: total points today " + d2.getElementById("today-points").textContent);
+          ok(d2.getElementById("today-points").textContent === "7", "landing: total points today " + d2.getElementById("today-points").textContent);
           ok(links.length === 2, "landing: 2 trainer cards");
-          ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 5/.test(links[0].textContent), "landing: Pronomi card with points");
-          ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 4/.test(links[1].textContent), "landing: Preposizioni card with points");
+          ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
+          ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 3/.test(links[1].textContent), "landing: Preposizioni card with points");
           finish();
         } catch (e) { finish(e); }
       });

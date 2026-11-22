@@ -78,15 +78,16 @@ assert.strictEqual(S.clampCount(0), 1);
 // Repeats of a wrongly answered item.
 const q = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"].map((id) => ({ id }));
 S.scheduleRepeats(q, 0);                       // "a" wrong
-assert.strictEqual(q.map((x) => x.id + (x.repeat ? "*" : "")).join(""), "aba*cdea*fgha*ijklmn");
+assert.strictEqual(q.map((x) => x.id + (x.repeat ? "*" : "")).join(""), "aba*cdea*fghijklmn");
+assert.strictEqual(q.filter((x) => x.repeat).length, 2);   // two more questions
 S.dropRepeats(q, 0, "a");                      // "a" learned
 assert.strictEqual(q.map((x) => x.id).join(""), "abcdefghijklmn");
 const q2 = [{ id: "x" }, { id: "y" }];
 S.scheduleRepeats(q2, 1);                      // last item wrong: repeats go to the end
-assert.strictEqual(q2.map((x) => x.id).join(""), "xyyyy");
-S.dropRepeats(q2, 3, "y");                     // learned on the 2nd repeat: only the later one goes
 assert.strictEqual(q2.map((x) => x.id).join(""), "xyyy");
-assert.ok(q2[2].repeat && q2[3].repeat && !q2[1].repeat);
+S.dropRepeats(q2, 2, "y");                     // learned on the 1st repeat: only the later one goes
+assert.strictEqual(q2.map((x) => x.id).join(""), "xyy");
+assert.ok(q2[2].repeat && !q2[1].repeat);
 
 assert.strictEqual(S.percentage(0, 0), 0);
 assert.strictEqual(S.percentage(2, 3), 67);

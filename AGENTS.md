@@ -87,7 +87,7 @@ Scripts on a trainer page load in this order: `core/text.js`, `core/session.js`,
 - **After every answer:** a breakdown line when relevant ("**gliela** = gli / le + la", "**dei** = di + i"), the usage notes that apply ("Note: …"), the phrase's own statistics, and the buttons Learned (never offered again) / Repeat in 1 day / in 3 days / in 5 days, which go straight to the next phrase.
 - **Hotkeys** (only after answering): `E` learned, `1` / `2` / `3` repeat in 1 / 3 / 5 days, `Enter` next.
 - **Accent buttons** (à è é ì í ò ó ù ú) insert the letter at the cursor and keep the focus in the field.
-- **Repeats in a run:** a wrongly answered phrase comes back 2, 6 and 10 places later (clamped to the end); the run grows by 3. Answers to repeats count like any other but never schedule more repeats. Marking the phrase Learned cancels its remaining repeats; postponing does not.
+- **Repeats in a run:** a wrongly answered phrase comes back twice, 2 and 6 places later (clamped to the end); the run grows by 2. Answers to repeats count like any other but never schedule more repeats. Marking the phrase Learned cancels its remaining repeats; postponing does not.
 - **Stop** leaves the run at once (answers given so far are saved). **Result screen:** percentage, "n of m correct", overall progress; "Try again" starts a new run with the same settings (or goes to the start screen if that set is now empty), "Main page" goes back.
 - **See all phrases:** every phrase with its translation, answer(s) and status; filter (non-learned, postponed, due, learned, everything) and search (prompt, translation, answers).
 

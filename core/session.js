@@ -36,11 +36,11 @@
     return spread(urgent).concat(spread(other)).slice(0, count);
   }
 
-  // An item answered wrongly comes back during the same run: after the next
-  // item (2 places later), then 2 more times, each 4 places after the
-  // previous one. Positions are clamped to the end of the queue. The repeats
-  // are copies flagged `repeat: true`; the queue grows by REPEAT_OFFSETS.length.
-  var REPEAT_OFFSETS = [2, 6, 10];
+  // An item answered wrongly comes back twice during the same run: after the
+  // next item (2 places later), then once more 4 places after that.
+  // Positions are clamped to the end of the queue. The repeats are copies
+  // flagged `repeat: true`; the queue grows by REPEAT_OFFSETS.length.
+  var REPEAT_OFFSETS = [2, 6];
 
   function scheduleRepeats(queue, index) {
     var p = queue[index];
