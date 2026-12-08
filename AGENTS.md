@@ -73,6 +73,14 @@ trainers/preposizioni/  the Preposizioni trainer (ported from Preposizioni_Codeb
   index.html            page shell + reference tables (simple and articulated prepositions)
   data.js               verbs, phrases, nouns, notes
   pack.js               builds every phrase x verb form and starts the trainer
+trainers/coniugazione/  the Coniugazione trainer (regular verbs, present tense)
+  index.html            page shell + reference tables (endings, spelling changes, verb list)
+  data.js               subjects, verbs, notes
+  pack.js               conjugates every verb x person and starts the trainer
+trainers/articoli/      the Articoli trainer (definite and indefinite articles)
+  index.html            page shell + reference tables (definite, indefinite articles, nouns that surprise)
+  data.js               nouns (singular and plural with their articles), notes
+  pack.js               builds every noun x article kind x number and starts the trainer
 tests/                  Node tests + a browser test
 tools/                  stamp.js (cache busting), export-csv.js
 ```
@@ -82,10 +90,10 @@ Scripts on a trainer page load in this order: `core/text.js`, `core/session.js`,
 ## Trainer behaviour (core, same for every trainer)
 
 - **Landing page:** the trainers with today's points, and a collapsible "How training works" box (collapsed by default) explaining the features common to all trainers: spaced repetition and hotkeys, repeats of mistakes, red/green letters, instant acceptance, accents, translations. A trainer's "How to answer" box covers only what is specific to it; the tests check it does not repeat the general points.
-- **Start screen:** a collapsible "How to answer" box (collapsed by default), today's points, overall progress (learned phrases, correct answers, mistakes), and the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (default 7, max 50, capped at what is available) and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined; Preposizioni: Mixed / Infinitive only / Present tense only). Buttons: Start, See all phrases, Reset progress (asks for confirmation, also erases points).
-- **A run:** phrases due for a repeat come first; otherwise the order is random. The prompt shows the words to work on underlined (Pronomi), or English nouns as buttons that reveal the Italian noun (Preposizioni). "Show translation" reveals the translation when the trainer has one (Pronomi); it is shown anyway after the answer. A hint line and a coloured tag (pronome diretto / indiretto / pronomi combinati; modo Infinito / tempo Presente) are shown above the field.
-- **Answer checking:** as soon as the typed text is a correct answer, the field turns green and "Next" appears (no auto-advance). Otherwise "Check" (or Enter) replaces the field by the typed text marked letter by letter against the closest accepted answer: right letters green, wrong or extra letters red, missing letters as red underscores; then the "Correct answer:" line. Comparison ignores capitals, extra spaces, the final `.` `?` `!` and curly vs straight apostrophes; accents count.
-- **After every answer:** a breakdown line when relevant ("**gliela** = gli / le + la", "**dei** = di + i"), the usage notes that apply ("Note: …"), the phrase's own statistics, and the buttons Learned (never offered again) / Repeat in 1 day / in 3 days / in 5 days, which go straight to the next phrase.
+- **Start screen:** a collapsible "How to answer" box (collapsed by default), today's points, overall progress (learned phrases, correct answers, mistakes), and the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (default 7, max 50, capped at what is available) and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined; Preposizioni: Mixed / Infinitive only / Present tense only; Coniugazione: Mixed / -are / -ere / -ire verbs; Articoli has two: Article Mixed / Definite only / Indefinite only and Number Mixed / Singular only / Plural only; an item must match both), and the trainer's options if it has any (see Answer checking). Buttons: Start, See all phrases, Reset progress (asks for confirmation, also erases points).
+- **A run:** phrases due for a repeat come first; otherwise the order is random. The prompt shows the words to work on underlined (Pronomi), or English nouns as buttons that reveal the Italian noun (Preposizioni), or the English verb as a button that reveals the Italian infinitive (Coniugazione), or the bare Italian noun (Articoli). "Show translation" reveals the translation when the trainer has one (Pronomi); it is shown anyway after the answer. A hint line and a coloured tag (pronome diretto / indiretto / pronomi combinati; modo Infinito / tempo Presente; verbo in -are / -ere / -ire; determinativo / indeterminativo · singolare / plurale) are shown above the field.
+- **Answer checking:** as soon as the typed text is a correct answer, the field turns green and "Next" appears (no auto-advance). A pack can offer the start-screen option "Accept the answer only after Enter or “Check”" (`waitForCheck`, Coniugazione only, ticked by default): ticked, a correct answer is accepted only on Enter / Check, so the ending cannot be found by trial until the field turns green. A pack can also offer answer buttons (`choices`, Articoli only: "Choose the article with buttons instead of typing", ticked by default): ticked, the field, accent buttons and Check are replaced by one button per option (the options can depend on the item: Articoli shows il, lo, l', la, i, gli, le for a definite item and un, uno, un', una, dei, degli, delle for an indefinite one); a click answers with the composed text ("l'" + "amico" → "l'amico"), which is checked like a typed answer. The buttons are then locked, the chosen one outlined, right ones green and a wrong choice red; the answer is shown in the field (green) or in the letter-by-letter review. Both choices are saved with the trainer's progress. Otherwise "Check" (or Enter) replaces the field by the typed text marked letter by letter against the closest accepted answer: right letters green, wrong or extra letters red, missing letters as red underscores; then the "Correct answer:" line. Comparison ignores capitals, extra spaces, the final `.` `?` `!` and curly vs straight apostrophes; accents count.
+- **After every answer:** a breakdown line when relevant ("**gliela** = gli / le + la", "**dei** = di + i", "**finiscono** = fin- + -isc- + -ono"), the usage notes that apply ("Note: …"), the phrase's own statistics, and the buttons Learned (never offered again) / Repeat in 1 day / in 3 days / in 5 days, which go straight to the next phrase.
 - **Hotkeys** (only after answering): `E` learned, `1` / `2` / `3` repeat in 1 / 3 / 5 days, `Enter` next.
 - **Accent buttons** (à è é ì í ò ó ù ú) insert the letter at the cursor and keep the focus in the field.
 - **Repeats in a run:** a wrongly answered phrase comes back twice, 2 and 6 places later (clamped to the end); the run grows by 2. Answers to repeats count like any other but never schedule more repeats. Marking the phrase Learned cancels its remaining repeats; postponing does not.
@@ -94,7 +102,7 @@ Scripts on a trainer page load in this order: `core/text.js`, `core/session.js`,
 
 ## Points and saved progress
 
-Each correct answer is 1 point, counted per local calendar day. Progress is saved in `localStorage`, one key per trainer (`pronomi.progress.v1`, `preposizioni.progress.v1`): per phrase id the number of correct / wrong answers, the learned flag and the due date; plus `points: {"YYYY-MM-DD": n}`. The landing page adds up today's points of all trainers. Everything still works when `localStorage` is unavailable (nothing is remembered and the start screen says so).
+Each correct answer is 1 point, counted per local calendar day. Progress is saved in `localStorage`, one key per trainer (`pronomi.progress.v1`, `preposizioni.progress.v1`, `coniugazione.progress.v1`, `articoli.progress.v1`): per phrase id the number of correct / wrong answers, the learned flag and the due date; plus `points: {"YYYY-MM-DD": n}` and optionally `settings: {waitForCheck: bool, useChoices: bool}` (start-screen options; kept by Reset progress). The landing page adds up today's points of all trainers. Everything still works when `localStorage` is unavailable (nothing is remembered and the start screen says so).
 
 Phrase ids default to the prompt text without brackets, so editing a prompt resets that phrase's progress; give the entry an explicit `id` to keep it. If the storage format changes, bump the key (`.v2`) or add a migration in `core/progress.js`.
 
@@ -135,12 +143,35 @@ Every entry gives one infinitive item and one per person (121 entries → 847 it
 
 The tests check: verbs complete; every noun found in both languages; possessives kept; alternatives valid; every articulated form used and explained; unique ids and prompts; notes point at existing phrases, apply somewhere, and every phrase gets at least one; phrases with an apostrophe get a note about elision (one that mentions "apostrophe" or "elide").
 
+## Coniugazione data (`trainers/coniugazione/data.js`)
+
+Regular verbs, *modo indicativo, tempo presente* (sets `CONIUGAZIONE_DATA`):
+
+- `subjects`: as in Preposizioni (I, you, he / she, we, y'all, they); he / she take turns between verbs.
+- `verbs`: `{ v: "scrivere", en: ["write", "writes"] }`; `isc: true` for -ire verbs with -isc- (finire). The forms are not listed: `pack.js` builds them from the infinitive's ending (`ENDINGS`), adds -isc- for io / tu / lui / loro, an `h` for -care / -gare before i (cerchi), and writes one i for -iare (studi). Only regular verbs fit; the English base form must be unique (it is the prompt).
+- `notes`: `{ text, for: [tags] }`. Item tags: group (`are`, `ere`, `ire`, `isc`), person (`p:noi`), verb (`v:leggere`), spelling (`hard`, `iare`).
+
+Every verb gives one item per person (30 verbs → 180 items). Ids are `verb|person` (`scrivere|tu`). The prompt is "You write"; the answer the verb alone (`scrivi`), optionally with the subject pronoun. Title: "Coniugazione (Presente Regolare)", English name "Regular Present Tense". The answer is accepted only on Enter / Check by default (`waitForCheck: true`).
+
+The tests check: the forms of one verb of every pattern against a hand-written table; every form keeps its stem, never has "ii", -care / -gare keep the h; about 30 verbs from every group; unique English verbs, ids and prompts; filter, tags, breakdown; notes point at existing tags, every item gets the note on its group's endings and on its spelling change.
+
+## Articoli data (`trainers/articoli/data.js`)
+
+Definite and indefinite articles of nouns (sets `ARTICOLI_DATA`):
+
+- `nouns`: `{ sg: "la vespa", pl: "le vespe", en: ["wasp", "wasps"], tags? }`, each form written with its definite article (`l'amico`, no space). The gender is read from the articles (l' → the plural decides). The indefinite articles are not in the data: `pack.js` gives them by the rules (`ruleIndefinite`: un / uno / un' / una, plural dei / degli / delle). `tags` mark nouns a note explains: `ma` (il problema), `fo` (la mano), `short` (la foto), `foreign` (il film), `accent` (la città), `irr` (l'uomo).
+- `notes`: `{ text, for: [tags] }`. Item tags: `<gender>:<start>` for a definite item (`m:cons`, `m:lo`, `m:vowel`, `f:cons`, `f:lo`, `f:vowel`; `lo` = s + consonant, z, gn, ps, pn, x, y), `ind:<gender>:<start>` for an indefinite one, the number (`sg`, `pl`), kind and number (`def:pl`, `ind:pl`), `h` (silent h), `alcuni` and the noun's own tags.
+
+Every noun gives four items: definite and indefinite, singular and plural (60 nouns → 240 items). Ids: `<singular noun>|sg` / `|pl` for definite items (unchanged since the trainer had only those, so saved progress stays), `|sg|ind` / `|pl|ind` for indefinite ones (`vespa|pl|ind`). The prompt is the bare noun ("vespe"); a plural that looks the same as its singular is shown as "(alcuni) film" (always *alcuni*, whatever the gender, so the prompt does not give the gender away), and "alcuni" is not part of the answer. The tag names the kind of article and the number ("indeterminativo · plurale"), the hint lists the articles of that kind, the translation is the English noun; the answer is the noun with its article ("le vespe", "delle vespe", "un'amica"). The apostrophe counts: "l' amico", "lamico", "lo amico", "un'amico", "un amica" are wrong (a curly apostrophe is accepted). The breakdown line says what the article is used for ("**un'** = feminine singular, before a vowel (una → un')").
+
+The tests check: every definite article in the data agrees with the rules in `pack.js` (`ruleArticle`: gender, number and how the noun starts), and both rules against a hand-written table; invariable nouns carry `short` / `foreign` / `accent` and only they, and only their plurals get "(alcuni)"; masculine in -a / feminine in -o are tagged; every article and every kind of start used; unique ids, prompts and translations within each kind; exactly one answer button right per item; notes point at existing tags, every item gets the note on its rule, the indefinite plural and its special tags, and never a rule note of the other kind.
+
 ## Adding a trainer
 
 1. Create `trainers/<name>/` with `data.js` (sets a global with the data), `pack.js` and `index.html`. Copy the Pronomi files as a starting point.
-2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `homeHref: "../../index.html"`, `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter`, `tagFor`, `hint`, `notesFor`, `breakdownFor`. Export `{ pack }` via `module.exports` (used by the tools and tests) and call `Core.Trainer.start(pack(), document.getElementById("trainer"))` in the browser.
+2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown in blue in parentheses after the title), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `homeHref: "../../index.html"`, `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `hint`, `notesFor`, `breakdownFor`, `waitForCheck`, `choices`. Export `{ pack }` via `module.exports` (used by the tools and tests) and call `Core.Trainer.start(pack(), document.getElementById("trainer"))` in the browser.
 3. In `index.html`, load the scripts in the order given above and put the reference tables in `<section class="panes">` under `<main class="card" id="trainer">`.
-4. Add the trainer to `trainers.js` (same `storageKey` as the pack).
+4. Add the trainer to `trainers.js` (same `storageKey`, `title` and `titleEn` as the pack).
 5. Add `tests/<name>.test.js` for its data, run `node tools/stamp.js`, then `node tests/run.js`.
 
 ## Running locally
@@ -158,8 +189,10 @@ python3 -m http.server 8000    # then open http://localhost:8000
 - `tests/core.test.js`: normalisation, optional words, letter diff, run selection, repeats, saved progress and points.
 - `tests/pronomi.test.js`: pack logic and the data: every entry valid; unique ids and translations; underlined words replaced; l' only before a vowel; `swap` / `modal` / `loro` tags consistent with the phrase; answer formatting; every tag has a note and every entry gets one; every pronoun and combined family covered; the AGENTS.md examples accepted as written. Each data check is also tested against a deliberately broken entry.
 - `tests/preposizioni.test.js`: item building (prompts, glosses, ids, answers and alternatives, verb-form filter, tags, hints), notes, breakdown, and the data checks listed above.
-- `tests/site.test.js`: pages and their files exist, script order, storage keys match, reference tables complete (Pronomi pronouns, Preposizioni articulated grid), `?v=` stamps up to date, CSV export.
-- `tests/browser.js`: serves the project and runs `tests/browser.html` in headless Chromium / Chrome (skipped if none is installed; `CHROME=/path` picks one). It drives the real pages: filters, translation, noun glosses, wrong and right answers, repeats, hotkeys, points (per trainer and on the landing page), list, Learned, Stop, accents, phone width. `tests/browser.html` can also be opened from a local server; it backs up and restores the saved progress of both trainers.
+- `tests/articoli.test.js`: article rules (definite and indefinite), item building (prompts with "(alcuni)", ids, answers and the apostrophe, both filters, tags, hints, answer buttons), breakdown, notes, and the data checks listed above.
+- `tests/coniugazione.test.js`: conjugation, item building (prompts, glosses, ids, answers, filter, tags, hint), breakdown, notes, and the data checks listed above.
+- `tests/site.test.js`: pages and their files exist, script order, storage keys match, reference tables complete (Pronomi pronouns, Preposizioni articulated grid, Coniugazione endings table and verb list, Articoli definite and indefinite tables), `?v=` stamps up to date, CSV export.
+- `tests/browser.js`: serves the project and runs `tests/browser.html` in headless Chromium / Chrome (skipped if none is installed; `CHROME=/path` picks one). It drives the real pages: filters, translation, noun and verb glosses, wrong and right answers, repeats, hotkeys, the "only after Enter or Check" option, answer buttons (wrong and right choice, typing when unticked), points (per trainer and on the landing page), list, Learned, Stop, accents, phone width. `tests/browser.html` can also be opened from a local server; it backs up and restores the saved progress of every trainer.
 
 ## Cache busting
 

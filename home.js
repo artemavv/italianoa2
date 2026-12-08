@@ -21,6 +21,13 @@
     var title = document.createElement("span");
     title.className = "trainer-title";
     title.textContent = t.title;
+    if (t.titleEn) {
+      var en = document.createElement("span");
+      en.className = "title-en";
+      en.textContent = "(" + t.titleEn + ")";
+      title.appendChild(document.createTextNode(" "));
+      title.appendChild(en);
+    }
     var pts = document.createElement("span");
     pts.className = "n";
     pts.textContent = "Today: " + points;

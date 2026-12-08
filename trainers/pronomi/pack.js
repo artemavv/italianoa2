@@ -147,6 +147,7 @@
     data = data || root.PRONOMI_DATA;
     return {
       title: "Pronomi",
+      titleEn: "Pronouns",
       lead: "Answer each Italian sentence, replacing the underlined words with direct, indirect or combined pronouns.",
       howTo: HOW_TO,
       storageKey: "pronomi.progress.v1",

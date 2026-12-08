@@ -52,6 +52,8 @@ for (const t of TRAINERS) {
   if (!pack.includes(`storageKey: "${t.storageKey}"`)) fail(`trainers.js: storageKey of ${t.title} differs from its pack`);
   if (!/homeHref: "\.\.\/\.\.\/index\.html"/.test(pack)) fail(`${dir}/pack.js: homeHref should lead back to ../../index.html`);
   if (!t.title || !t.text) fail(`trainers.js: ${t.href} needs a title and a text`);
+  for (const field of ["title", "titleEn"])
+    if (!pack.includes(`${field}: "${t[field]}"`)) fail(`trainers.js: ${field} of ${t.title} differs from its pack`);
 }
 const keys = TRAINERS.map((t) => t.storageKey);
 if (new Set(keys).size !== keys.length) fail("trainers.js: two trainers share a storage key");
@@ -109,6 +111,57 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
     if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
 }
 
+// Coniugazione reference tables: the endings table shows the forms the pack
+// builds for its example verbs, and the verb list has every verb of the data.
+{
+  require(path.join(ROOT, "trainers", "coniugazione", "data.js"));
+  const C = require(path.join(ROOT, "trainers", "coniugazione", "pack.js"));
+  const D = globalThis.CONIUGAZIONE_DATA;
+  const html = read("trainers/coniugazione/index.html");
+  const examples = ["parlare", "scrivere", "dormire", "finire"].map((v) => D.verbs.find((x) => x.v === v));
+  const labels = { io: "io", tu: "tu", lui: "lui / lei", noi: "noi", voi: "voi", loro: "loro" };
+  for (const p of C.PERSONS) {
+    const m = html.match(new RegExp(`<tr><th scope="row">${labels[p]}</th>(.*?)</tr>`));
+    const cells = m ? (m[1].match(/<td>.*?<\/td>/g) || []).map((c) => c.replace(/<[^>]+>/g, "")) : [];
+    const expected = examples.map((v) => C.conjugate(v, p));
+    if (JSON.stringify(cells) !== JSON.stringify(expected)) fail(`endings table, ${p}: ${cells.join(" ")} should be ${expected.join(" ")}`);
+  }
+  const start = html.indexOf("<summary>The verbs of this trainer");
+  const list = start < 0 ? "" : html.slice(start, html.indexOf("</details>", start));
+  for (const v of D.verbs) if (!list.includes(`<em>${v.v}</em> (${v.en[0]})`)) fail(`verb list lacks ${v.v}`);
+  for (const s of ["Present tense endings", "Spelling changes", "The verbs of this trainer"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
+// Articoli reference tables: every cell's article is the one the pack's
+// rules give for that gender, number and noun (definite and indefinite).
+{
+  require(path.join(ROOT, "trainers", "articoli", "data.js"));
+  const A = require(path.join(ROOT, "trainers", "articoli", "pack.js"));
+  const html = read("trainers/articoli/index.html");
+  const pane = (summary) => {
+    const i = html.indexOf("<summary>" + summary);
+    return i < 0 ? "" : html.slice(i, html.indexOf("</details>", i));
+  };
+  for (const [summary, rule] of [["Definite articles", A.ruleArticle], ["Indefinite articles", A.ruleIndefinite]]) {
+    const body = pane(summary);
+    if (!body) { fail(`reference pane "${summary}" is missing`); continue; }
+    let cells = 0;
+    for (const [g, gl] of [["m", "masculine"], ["f", "feminine"]]) {
+      for (const [n, nl] of [["sg", "singular"], ["pl", "plural"]]) {
+        const m = body.match(new RegExp(`<tr><th scope="row">${gl} ${nl}</th>(.*?)</tr>`));
+        for (const c of (m ? m[1].match(/<td>.*?<\/td>/g) : null) || []) {
+          const [, article, noun] = c.match(/<strong>(.*?)<\/strong> ?(.*?)<\/td>/) || [];
+          cells++;
+          if (rule(noun || "", g, n) !== article) fail(`${summary} table: "${article} ${noun}" (${gl} ${nl})`);
+        }
+      }
+    }
+    if (cells !== 12) fail(`${summary} table: expected 12 cells, found ${cells}`);
+  }
+  if (!pane("Nouns that surprise")) fail(`reference pane "Nouns that surprise" is missing`);
+}
+
 // Cache busting: every page's local links carry the current content hashes.
 {
   const { stamp, pages: stampedPages } = require(path.join(ROOT, "tools", "stamp.js"));
@@ -139,6 +192,18 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
   const prepRows = buildCsv(prep).split("\r\n").filter(Boolean);
   assert.strictEqual(prepRows.length, prep.items.length + 1);
   assert.ok(prepRows.some((r) => r.startsWith("To live in the city centre,,abitare in centro / vivere in centro,")));
+
+  // Coniugazione: one row per verb and person.
+  const conj = loadPack("coniugazione");
+  const conjRows = buildCsv(conj).split("\r\n").filter(Boolean);
+  assert.strictEqual(conjRows.length, conj.items.length + 1);
+  assert.ok(conjRows.some((r) => r.startsWith("You write,,scrivi,\"Verbs in -ere")));
+
+  // Articoli: one row per noun and number, with the translation.
+  const art = loadPack("articoli");
+  const artRows = buildCsv(art).split("\r\n").filter(Boolean);
+  assert.strictEqual(artRows.length, art.items.length + 1);
+  assert.ok(artRows.some((r) => r.startsWith("vespe,wasps,le vespe,")));
 }
 
 if (problems.length) {

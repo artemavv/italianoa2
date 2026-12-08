@@ -76,6 +76,7 @@ body {
 }
 
 h1 { margin: 0 0 12px; font-size: 1.5rem; }
+.title-en { color: var(--accent); font-weight: 600; padding-right: 0.5em; }
 .home { margin: -6px 0 14px; font-size: 0.9rem; }
 .home a { color: var(--accent); }
 
@@ -206,6 +207,25 @@ button.accent {
   border: 1px solid var(--border);
 }
 button.accent:hover:not(:disabled) { border-color: var(--accent); }
+
+/* Answer buttons (packs with `choices`): one per option, instead of typing. */
+.choices { display: flex; gap: 6px; margin-bottom: 10px; }
+button.choice {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 64px;
+  padding: 10px 2px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--border);
+}
+button.choice:hover:not(:disabled) { border-color: var(--accent); }
+button.choice:disabled { cursor: default; opacity: 0.55; }
+button.choice.right { background: var(--ok-bg); border-color: var(--ok-border); opacity: 1; }
+button.choice.wrong { background: var(--bad-bg); border-color: var(--bad-border); opacity: 1; }
+button.choice.chosen { box-shadow: 0 0 0 2px var(--text); }
 
 .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 

@@ -22,11 +22,11 @@
   <script>
   (function () {
     "use strict";
-    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1";
+    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1", CONJ_KEY = "coniugazione.progress.v1", ART_KEY = "articoli.progress.v1";
     var log = [], failed = 0, backup = {};
     function ok(cond, msg) { log.push((cond ? "PASS " : "FAIL ") + msg); if (!cond) failed++; }
 
-    [KEY, PREP_KEY].forEach(function (k) {
+    [KEY, PREP_KEY, CONJ_KEY, ART_KEY].forEach(function (k) {
       try { backup[k] = localStorage.getItem(k); localStorage.removeItem(k); } catch (e) { backup[k] = null; }
     });
 
@@ -65,6 +65,8 @@
         var key = function (k) { d.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); };
         var shortest = function (item) { return w.Core.Text.expandOptional(item.answer).pop(); };
 
+        var en = d.querySelector("h1 .title-en");
+        ok(en && en.textContent === "(Pronouns)" && w.getComputedStyle(en).color !== w.getComputedStyle(d.querySelector("h1")).color, "title: English name in its own colour");
         // Start screen: "How to answer" is collapsed until opened.
         ok(!$("how-to").open, "start: 'How to answer' collapsed by default");
         $("how-to").querySelector("summary").click();
@@ -166,6 +168,8 @@
         aButton.click();
         ok($("answer").value === "dà", "accents: à inserted at the cursor (" + $("answer").value + ")");
         ok(d.querySelectorAll("button.accent").length === 9, "accents: 9 buttons");
+        ok(!$("wait-check"), "no 'only after Enter or Check' option in Pronomi");
+        ok(!$("use-choices") && !$("choices"), "no answer buttons in Pronomi");
 
         // Phone width: no horizontal scrolling.
         ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "layout: no horizontal scroll at 390px");
@@ -197,6 +201,7 @@
         ok($("n-all").textContent === "(" + items.length + ")", "prep start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 2, "prep start: 2 reference panes");
         ok(!$("how-to").open, "prep start: 'How to answer' collapsed by default");
+        ok(d.querySelector("h1").textContent === "Preposizioni (Prepositions)", "prep title: " + d.querySelector("h1").textContent);
         d.querySelector('input[name="filter"][value="infinitive"]').click();
         var inf = items.filter(function (i) { return i.form === "infinitive"; });
         ok($("n-all").textContent === "(" + inf.length + ")", "prep filter infinitive: " + $("n-all").textContent);
@@ -238,12 +243,179 @@
         ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "prep layout: no horizontal scroll at 390px");
       } catch (e) { return finish(e); }
 
+      load("../trainers/coniugazione/index.html", coniugazione);
+    }
+
+    // Coniugazione: English subject + verb, the verb reveals its infinitive,
+    // verb-group filter, stem + ending breakdown.
+    function coniugazione(w, d) {
+      try {
+        var $ = function (id) { return d.getElementById(id); };
+        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var items = w.Coniugazione.pack().items;
+        var itemNow = function () {
+          var text = Array.prototype.filter.call($("phrase").childNodes, function (n) {
+            return !(n.classList && n.classList.contains("gloss"));
+          }).map(function (n) { return n.textContent; }).join("");
+          return items.filter(function (i) { return i.prompt === text; })[0];
+        };
+        var type = function (text) {
+          $("answer").value = text;
+          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
+        };
+
+        ok($("n-all").textContent === "(" + items.length + ")", "conj start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelectorAll(".pane").length === 3, "conj start: 3 reference panes");
+        ok(!$("how-to").open, "conj start: 'How to answer' collapsed by default");
+        ok(d.querySelector("h1").textContent === "Coniugazione (Presente Regolare) (Regular Present Tense)", "conj title: " + d.querySelector("h1").textContent);
+        ok($("wait-check") && $("wait-check").checked, "conj start: 'only after Enter or Check' ticked by default");
+        d.querySelector('input[name="filter"][value="ire"]').click();
+        var ire = items.filter(function (i) { return i.conj === "ire"; });
+        ok($("n-all").textContent === "(" + ire.length + ")", "conj filter -ire: " + $("n-all").textContent);
+
+        $("count").value = "2";
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.conj === "ire", "conj quiz: -ire verb shown: " + (first && first.prompt));
+        ok($("tag").textContent === "verbo in -ire", "conj quiz: tag " + $("tag").textContent);
+        ok(!vis("show-translation"), "conj quiz: no translation button (the prompt is English)");
+        var verbButton = $("phrase").querySelector("button.noun");
+        var gloss = verbButton && verbButton.nextElementSibling;
+        ok(gloss && gloss.hidden, "conj quiz: infinitive hidden at first");
+        verbButton.click();
+        ok(!gloss.hidden && gloss.textContent === " → " + first.verb, "conj quiz: infinitive on click: " + gloss.textContent);
+
+        type("xyz");
+        $("check").click();
+        ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "conj wrong: correct answer shown");
+        ok($("progress").textContent === "1 / 4", "conj wrong: 2 repeats added (" + $("progress").textContent + ")");
+        ok(vis("notes") && vis("breakdown") && $("breakdown").textContent.indexOf(first.answer + " = ") === 0, "conj wrong: notes and breakdown " + $("breakdown").textContent);
+        $("next").click();
+
+        var answered = 1, guard = 0;
+        while (vis("screen-quiz") && guard++ < 10) {
+          var it = itemNow();
+          type(it.answer.toUpperCase());
+          ok($("answer").className !== "correct" && vis("check") && !vis("next"), "conj right: not accepted while typing: " + it.answer);
+          $("check").click();
+          ok($("answer").className === "correct" && vis("next"), "conj right: accepted on Check: " + it.answer);
+          answered++;
+          $("next").click();
+        }
+        ok(vis("screen-result") && answered === 4 && $("score").textContent === "75%", "conj result: " + $("score").textContent + " after " + answered);
+        var saved = JSON.parse(w.localStorage.getItem(CONJ_KEY));
+        ok(saved && saved.points[w.Core.Progress.dayKey(Date.now())] === 3, "conj saved: 3 points under its own key");
+        ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1, "conj saved: mistake recorded under " + first.id);
+
+        // Unticked, a correct answer is accepted at once; the choice is saved.
+        $("main-page").click();
+        $("wait-check").click();
+        saved = JSON.parse(w.localStorage.getItem(CONJ_KEY));
+        ok(!$("wait-check").checked && saved.settings && saved.settings.waitForCheck === false, "conj option: unticked and saved");
+        $("count").value = "1";
+        $("start").click();
+        type(itemNow().answer);
+        ok($("answer").className === "correct" && vis("next"), "conj option off: accepted at once");
+        $("next").click();
+        ok(vis("screen-result"), "conj option off: run finished");
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "conj layout: no horizontal scroll at 390px");
+      } catch (e) { return finish(e); }
+
+      load("../trainers/articoli/index.html", articoli);
+    }
+
+    // Articoli: answer with the article buttons (default) or by typing.
+    function articoli(w, d) {
+      try {
+        var $ = function (id) { return d.getElementById(id); };
+        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var items = w.Articoli.pack().items;
+        // The tag names the kind of article and the number.
+        var itemNow = function () {
+          var tag = $("tag").textContent;
+          var kind = /^indeterminativo/.test(tag) ? "ind" : "def", number = /plurale$/.test(tag) ? "pl" : "sg";
+          return items.filter(function (i) { return i.prompt === $("phrase").textContent && i.kind === kind && i.number === number; })[0];
+        };
+        var button = function (article) { return d.querySelector('#choices button[data-option="' + article + '"]'); };
+        var type = function (text) {
+          $("answer").value = text;
+          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
+        };
+
+        ok(d.querySelector("h1").textContent === "Articoli (Articles)", "art title: " + d.querySelector("h1").textContent);
+        ok(d.querySelectorAll(".pane").length === 3, "art start: 3 reference panes");
+        ok($("use-choices") && $("use-choices").checked, "art start: answer buttons ticked by default");
+        ok(!$("wait-check"), "art start: no 'only after Enter or Check' option");
+        d.querySelector('input[name="filter2"][value="pl"]').click();
+        ok($("n-all").textContent === "(" + items.length / 2 + ")", "art filter plural: " + $("n-all").textContent);
+        d.querySelector('input[name="filter"][value="def"]').click();
+        ok($("n-all").textContent === "(" + items.length / 4 + ")", "art filters definite + plural: " + $("n-all").textContent);
+
+        $("count").value = "2";
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.kind === "def" && first.number === "pl" && $("tag").textContent === "determinativo · plurale", "art quiz: definite plural shown: " + $("phrase").textContent);
+        ok(vis("choices") && !vis("answer") && !vis("check") && !vis("accents"), "art quiz: buttons instead of the field");
+        ok(d.querySelectorAll("#choices button.choice").length === 7 && button("l'"), "art quiz: 7 article buttons");
+        ok(vis("show-translation"), "art quiz: translation button");
+
+        var wrong = first.article === "le" ? "gli" : "le";
+        button(wrong).click();
+        ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "art wrong: correct answer shown");
+        ok(button(wrong).className.indexOf("wrong") !== -1 && button(first.article).className.indexOf("right") !== -1, "art wrong: chosen red, right one green");
+        ok(Array.prototype.every.call(d.querySelectorAll("#choices button"), function (b) { return b.disabled; }), "art wrong: buttons locked");
+        ok($("progress").textContent === "1 / 4", "art wrong: 2 repeats added (" + $("progress").textContent + ")");
+        ok(vis("notes") && $("breakdown").textContent.indexOf(first.article + " = ") === 0, "art wrong: notes and breakdown " + $("breakdown").textContent);
+        $("next").click();
+
+        var answered = 1, guard = 0;
+        while (vis("screen-quiz") && guard++ < 10) {
+          var it = itemNow();
+          button(it.article).click();
+          ok($("answer").className === "correct" && vis("answer") && $("answer").value === it.answer, "art right: accepted: " + $("answer").value);
+          answered++;
+          $("next").click();
+        }
+        ok(vis("screen-result") && answered === 4 && $("score").textContent === "75%", "art result: " + $("score").textContent + " after " + answered);
+        var saved = JSON.parse(w.localStorage.getItem(ART_KEY));
+        ok(saved && saved.points[w.Core.Progress.dayKey(Date.now())] === 3, "art saved: 3 points under its own key");
+        ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1, "art saved: mistake recorded under " + first.id);
+
+        // Indefinite: the buttons are the indefinite articles.
+        $("main-page").click();
+        d.querySelector('input[name="filter"][value="ind"]').click();
+        d.querySelector('input[name="filter2"][value="sg"]').click();
+        $("count").value = "1";
+        $("start").click();
+        var ind = itemNow();
+        ok(ind && ind.kind === "ind" && /^indeterminativo · singolare$/.test($("tag").textContent), "art indefinite: shown " + $("phrase").textContent);
+        ok(Array.prototype.map.call(d.querySelectorAll("#choices button"), function (b) { return b.textContent; }).join(" ") === "un uno un' una dei degli delle", "art indefinite: indefinite buttons");
+        button(ind.article).click();
+        ok($("answer").className === "correct" && $("answer").value === ind.answer, "art indefinite: accepted " + $("answer").value);
+        $("next").click();
+
+        // Unticked: type the answer (accepted at once); the choice is saved.
+        $("main-page").click();
+        $("use-choices").click();
+        saved = JSON.parse(w.localStorage.getItem(ART_KEY));
+        ok(!$("use-choices").checked && saved.settings && saved.settings.useChoices === false, "art option: unticked and saved");
+        $("count").value = "1";
+        $("start").click();
+        ok(!vis("choices") && vis("answer") && vis("accents"), "art option off: text field, no buttons");
+        type(itemNow().answer);
+        ok($("answer").className === "correct", "art option off: typed answer accepted at once");
+        $("next").click();
+        ok(vis("screen-result"), "art option off: run finished");
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "art layout: no horizontal scroll at 390px");
+      } catch (e) { return finish(e); }
+
       // Landing page: today's points of each trainer and in total.
       load("../index.html", function (w2, d2) {
         try {
           var links = d2.querySelectorAll(".trainer-link");
-          ok(d2.getElementById("today-points").textContent === "7", "landing: total points today " + d2.getElementById("today-points").textContent);
-          ok(links.length === 2, "landing: 2 trainer cards");
+          ok(d2.getElementById("today-points").textContent === "16", "landing: total points today " + d2.getElementById("today-points").textContent);
+          ok(links.length === 4, "landing: 4 trainer cards");
+          ok(links[1].querySelector(".trainer-title .title-en").textContent === "(Prepositions)", "landing: English name on the card");
           var info = d2.getElementById("how-it-works");
           ok(info && !info.open, "landing: 'How training works' collapsed by default");
           ok(info && info.compareDocumentPosition(d2.getElementById("trainer-list")) & w2.Node.DOCUMENT_POSITION_PRECEDING, "landing: 'How training works' under the list");
@@ -251,6 +423,8 @@
           ok(info.open && info.querySelectorAll("li").length === 6 && info.querySelector("li").offsetHeight > 0, "landing: 'How training works' opens, 6 points");
           ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
           ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 3/.test(links[1].textContent), "landing: Preposizioni card with points");
+          ok(links[2].getAttribute("href") === "trainers/coniugazione/index.html" && /Today: 4/.test(links[2].textContent), "landing: Coniugazione card with points");
+          ok(links[3].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[3].textContent), "landing: Articoli card with points");
           finish();
         } catch (e) { finish(e); }
       });

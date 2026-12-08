@@ -6,6 +6,8 @@
 //
 // The pack describes one trainer:
 //   title        heading of the card ("Pronomi")
+//   titleEn      optional English name, shown in blue in parentheses after
+//                the title ("Pronouns" -> "Pronomi (Pronouns)")
 //   lead         one-line plain-text introduction on the start screen
 //   howTo        HTML (trusted, written by the pack author) for the
 //                "How to answer" box on the start screen (collapsed
@@ -15,6 +17,8 @@
 //   filter       optional choice on the start screen, e.g. pronoun type:
 //                { legend, options: [{ value, label, test(item) }] }
 //                (options without `test` match every item; the first is default)
+//                or an array of such choices (an item must match all of
+//                them); their radio groups are named "filter", "filter2", ...
 //   tagFor(item)       optional { text, cls } label shown above the prompt;
 //                      cls is one of "blue", "orange", "green", "purple"
 //   hint(item)         optional plain-text hint under the prompt
@@ -23,6 +27,20 @@
 //   breakdownFor(item) optional [{ form, parts }], shown after the answer as
 //                      "form = parts" (e.g. "gliela = gli + la")
 //   placeholder        optional placeholder of the answer field
+//   waitForCheck       optional; when set (true / false), the start screen
+//                      offers the option "Accept the answer only after Enter
+//                      or Check", ticked when true. Ticked, a correct answer
+//                      is not accepted while typing, only on Enter / Check.
+//                      Without it, a correct answer is accepted at once.
+//                      The user's choice is saved with the progress.
+//   choices            optional answer buttons instead of typing:
+//                      { label, options: ["il", "lo", ...], answerFor(item, option), default }
+//                      (options can also be a function(item) returning the list)
+//                      The start screen offers `label` as a checkbox (ticked
+//                      when `default` is true; the user's choice is saved).
+//                      Ticked, the quiz shows one button per option instead
+//                      of the text field; clicking one answers with
+//                      answerFor(item, option), checked like a typed answer.
 //   accents            optional letters for the accent buttons
 //   homeHref           optional link back to the list of trainers
 //
@@ -50,6 +68,10 @@
 
   function esc(s) { return Text.escapeHtml(s); }
 
+  // The pack's filters as an array (pack.filter is one choice or several).
+  function FILTERS(pack) { return pack.filter ? [].concat(pack.filter) : []; }
+  function filterName(i) { return i === 0 ? "filter" : "filter" + (i + 1); }
+
   // Fill in defaults so the UI can rely on every field.
   function prepareItem(item) {
     var alternatives = item.alternatives || [];
@@ -69,10 +91,10 @@
   }
 
   function markup(pack) {
-    var filter = pack.filter;
+    var filters = FILTERS(pack);
     var accents = pack.accents || DEFAULT_ACCENTS;
     return "" +
-      '<h1>' + esc(pack.title) + '</h1>' +
+      '<h1>' + esc(pack.title) + (pack.titleEn ? ' <span class="title-en">(' + esc(pack.titleEn) + ')</span>' : "") + '</h1>' +
       (pack.homeHref ? '<p class="home"><a href="' + esc(pack.homeHref) + '">← All trainers</a></p>' : "") +
 
       '<section id="screen-start">' +
@@ -89,11 +111,17 @@
           '<label class="field"><span>Number of phrases</span>' +
             '<input id="count" type="number" min="1" max="' + Session.MAX_ITEMS + '" value="' +
               Session.DEFAULT_ITEMS + '" inputmode="numeric"></label>' +
-          (filter ? '<fieldset class="field"><legend>' + esc(filter.legend) + '</legend>' +
+          filters.map(function (filter, fi) { return '<fieldset class="field"><legend>' + esc(filter.legend) + '</legend>' +
             filter.options.map(function (o, i) {
-              return '<label class="radio"><input type="radio" name="filter" value="' + esc(o.value) + '"' +
+              return '<label class="radio"><input type="radio" name="' + filterName(fi) + '" value="' + esc(o.value) + '"' +
                 (i === 0 ? " checked" : "") + '> ' + esc(o.label) + '</label>';
-            }).join("") + '</fieldset>' : "") +
+            }).join("") + '</fieldset>'; }).join("") +
+          (pack.waitForCheck !== undefined ? '<fieldset class="field"><legend>Checking</legend>' +
+            '<label class="radio"><input type="checkbox" id="wait-check"' + (pack.waitForCheck ? " checked" : "") +
+            '> Accept the answer only after Enter or “Check”</label></fieldset>' : "") +
+          (pack.choices ? '<fieldset class="field"><legend>Answering</legend>' +
+            '<label class="radio"><input type="checkbox" id="use-choices"' + (pack.choices.default ? " checked" : "") +
+            '> ' + esc(pack.choices.label) + '</label></fieldset>' : "") +
           '<div class="buttons">' +
             '<button id="start" type="submit" class="primary">Start</button>' +
             '<button id="show-list" type="button" class="secondary">See all phrases</button>' +
@@ -125,6 +153,7 @@
             '<p id="marked" class="marked"></p>' +
             '<p id="correct-line" class="correct-line"></p>' +
           '</div>' +
+          (pack.choices ? '<div id="choices" class="choices" role="group" aria-label="Choose the answer" hidden></div>' : "") +
           '<div class="accents" id="accents" role="group" aria-label="Accented letters">' +
             accents.map(function (a) { return '<button type="button" class="accent">' + esc(a) + '</button>'; }).join("") +
           '</div>' +
@@ -199,7 +228,8 @@
       check: $("check"), next: $("next"), feedback: $("feedback"),
       mark: $("mark"), markStatus: $("mark-status"), notes: $("notes"), breakdown: $("breakdown"),
       score: $("score"), scoreDetail: $("score-detail"), scoreOverall: $("score-overall"),
-      restart: $("restart"), mainPage: $("main-page")
+      restart: $("restart"), mainPage: $("main-page"),
+      choices: $("choices"), useChoices: $("use-choices")
     };
 
     // The static list of all items, built once by the pack, before any training.
@@ -230,12 +260,15 @@
 
     function current() { return state.items[state.index]; }
 
-    // Items matching the pack's filter choice on the start screen.
+    // Items matching the pack's filter choices on the start screen (all of them).
     function filtered() {
-      if (!pack.filter) return ALL.slice();
-      var value = els.startForm.elements.filter.value;
-      var opt = pack.filter.options.filter(function (o) { return o.value === value; })[0];
-      return opt && opt.test ? ALL.filter(function (p) { return opt.test(p); }) : ALL.slice();
+      var tests = [];
+      FILTERS(pack).forEach(function (filter, i) {
+        var value = els.startForm.elements[filterName(i)].value;
+        var opt = filter.options.filter(function (o) { return o.value === value; })[0];
+        if (opt && opt.test) tests.push(opt.test);
+      });
+      return ALL.filter(function (p) { return tests.every(function (t) { return t(p); }); });
     }
 
     // Usage notes for the item, shown after the answer (right or wrong).
@@ -408,7 +441,44 @@
       els.notes.hidden = true;
       els.breakdown.hidden = true;
       setFeedback("");
-      els.answer.focus();
+      if (usingChoices()) {
+        // Buttons instead of the text field.
+        els.answer.hidden = true;
+        els.accents.hidden = true;
+        els.check.hidden = true;
+        els.choices.hidden = false;
+        var options = pack.choices.options;
+        els.choices.innerHTML = (typeof options === "function" ? options(p) : options).map(function (o) {
+          return '<button type="button" class="choice" data-option="' + esc(o) + '">' + esc(o) + '</button>';
+        }).join("");
+        choiceButtons()[0].focus();
+      } else {
+        if (els.choices) els.choices.hidden = true;
+        els.answer.focus();
+      }
+    }
+
+    // ---- Answer buttons (pack.choices) ----
+
+    function usingChoices() { return !!(els.useChoices && els.useChoices.checked); }
+    function choiceButtons() { return Array.prototype.slice.call(els.choices.querySelectorAll("button.choice")); }
+
+    // A click on an answer button answers with that option: the buttons are
+    // locked, the chosen one marked right or wrong, the right ones green, and
+    // the answer is shown and checked like a typed one.
+    function choose(option) {
+      if (state.answered) return;
+      var p = current();
+      var value = pack.choices.answerFor(p, option);
+      var right = Text.isCorrect(value, p);
+      choiceButtons().forEach(function (b) {
+        var good = Text.isCorrect(pack.choices.answerFor(p, b.getAttribute("data-option")), p);
+        b.disabled = true;
+        b.className = "choice" + (good ? " right" : "") + (b.getAttribute("data-option") === option ? " chosen" + (good ? "" : " wrong") : "");
+      });
+      els.answer.value = value;
+      if (right) { els.answer.hidden = false; markCorrect(); }
+      else markWrong();
     }
 
     function statusText(p) {
@@ -502,9 +572,11 @@
 
     // ---- Events ----
 
-    // Green immediately as soon as the typed text is a correct answer.
+    // Green immediately as soon as the typed text is a correct answer
+    // (unless the start screen's "only after Enter or Check" is ticked).
     els.answer.addEventListener("input", function () {
       if (state.answered) return;
+      if (waitCheck && waitCheck.checked) return;
       if (Text.isCorrect(els.answer.value, current())) markCorrect();
     });
 
@@ -598,6 +670,30 @@
       if (e.target.type === "radio") refreshStart();
     });
 
+    // A start-screen checkbox whose state is remembered in progress.settings
+    // (the saved choice, if any, overrides the pack's default).
+    function rememberedCheckbox(box, name) {
+      if (!box) return;
+      if (progress.settings && typeof progress.settings[name] === "boolean") box.checked = progress.settings[name];
+      box.addEventListener("change", function () {
+        progress.settings = progress.settings || {};
+        progress.settings[name] = box.checked;
+        persist();
+      });
+    }
+
+    if (els.choices) {
+      els.choices.addEventListener("click", function (e) {
+        var b = e.target.closest("button.choice");
+        if (b && !b.disabled) choose(b.getAttribute("data-option"));
+      });
+    }
+
+    // "Accept the answer only after Enter or Check" and "answer with buttons".
+    var waitCheck = $("wait-check");
+    rememberedCheckbox(waitCheck, "waitForCheck");
+    rememberedCheckbox(els.useChoices, "useChoices");
+
     els.startForm.addEventListener("submit", function (e) {
       e.preventDefault();
       startQuiz();
@@ -605,7 +701,9 @@
 
     els.reset.addEventListener("click", function () {
       if (!root.confirm("Erase all saved progress (learned phrases, postponed phrases, statistics and points)?")) return;
+      var settings = progress.settings;
       progress = Progress.emptyState();
+      if (settings) progress.settings = settings;   // choices, not progress
       persist();
       refreshStart();
     });

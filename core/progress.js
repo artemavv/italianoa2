@@ -8,6 +8,8 @@
 //   learned    true -> never offered again
 //   due        timestamp (ms) when a postponed item is due for a repeat,
 //              or null if the item was never postponed
+// Optional: settings: { <name>: true | false } -- choices on the trainer's
+// start screen to remember (e.g. waitForCheck); kept when progress is reset.
 (function (root) {
   "use strict";
 
@@ -101,6 +103,11 @@
         if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof n === "number" && isFinite(n) && n > 0) {
           state.points[k] = Math.floor(n);
         }
+      });
+    }
+    if (raw.settings && typeof raw.settings === "object") {
+      Object.keys(raw.settings).forEach(function (k) {
+        if (typeof raw.settings[k] === "boolean") (state.settings = state.settings || {})[k] = raw.settings[k];
       });
     }
     Object.keys(raw.items).forEach(function (id) {

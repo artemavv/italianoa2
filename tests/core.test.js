@@ -138,6 +138,11 @@ mem.data[KEY] = "{broken";
 assert.deepStrictEqual(P.load(mem, KEY), P.emptyState());
 assert.deepStrictEqual(P.sanitize({ items: { x: { ok: -3, due: "soon", learned: 1 } } }).items.x,
   { ok: 0, fail: 0, learned: false, due: null });
+// Start-screen choices (settings): only booleans kept; absent when never set.
+assert.strictEqual(P.sanitize({ items: {} }).settings, undefined);
+assert.deepStrictEqual(P.sanitize({ items: {}, settings: { waitForCheck: false, bad: "yes" } }).settings, { waitForCheck: false });
+assert.ok(P.save(mem, KEY, Object.assign({}, st, { settings: { waitForCheck: true } })));
+assert.deepStrictEqual(P.load(mem, KEY).settings, { waitForCheck: true });
 assert.strictEqual(P.save({ setItem() { throw new Error("quota"); } }, KEY, st), false);
 assert.deepStrictEqual(P.load(null, KEY), P.emptyState());
 

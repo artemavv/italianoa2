@@ -152,6 +152,7 @@
     data = data || root.PREPOSIZIONI_DATA;
     return {
       title: "Preposizioni",
+      titleEn: "Prepositions",
       lead: "Translate each English phrase into Italian: verb + preposition + noun. Write the exact phrase, including the article.",
       howTo: HOW_TO,
       storageKey: "preposizioni.progress.v1",
