@@ -35,9 +35,22 @@ for (const page of pages) {
     if (!fs.existsSync(path.join(ROOT, resolve(page, ref)))) fail(`${page}: missing ${ref}`);
 }
 
-// Trainer pages: the core first (in dependency order), then data, then the
-// pack (which starts the trainer), with a #trainer element to start in.
-const CORE_ORDER = ["core/text.js", "core/session.js", "core/progress.js", "core/trainer.js"];
+// The site settings: config.js sets SITE_CONFIG; every page loads it first.
+{
+  const before = globalThis.SITE_CONFIG;
+  delete require.cache[path.join(ROOT, "config.js")];
+  require(path.join(ROOT, "config.js"));
+  const config = globalThis.SITE_CONFIG;
+  globalThis.SITE_CONFIG = before;
+  if (!config || typeof config !== "object") fail("config.js: should set globalThis.SITE_CONFIG");
+  else for (const key of ["points", "postpone", "exercise_settings"])
+    if (typeof config[key] !== "boolean") fail(`config.js: ${key} should be true or false`);
+}
+
+// Trainer pages: the site settings and the core first (in dependency order),
+// then data, then the pack (which starts the trainer), with a #trainer
+// element to start in.
+const CORE_ORDER = ["config.js", "core/text.js", "core/session.js", "core/progress.js", "core/trainer.js"];
 for (const t of TRAINERS) {
   const loaded = assets(t.href).map((ref) => resolve(t.href, ref)).filter((f) => f.endsWith(".js"));
   const dir = path.dirname(t.href);
@@ -74,7 +87,7 @@ for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key
 }
 
 // The landing page loads what home.js needs.
-assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["core/progress.js", "trainers.js", "home.js"]);
+assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["config.js", "core/progress.js", "trainers.js", "home.js"]);
 
 // Pronomi reference tables: the combined grid lists every combined form
 // the pack knows, and the direct / indirect tables every pronoun.

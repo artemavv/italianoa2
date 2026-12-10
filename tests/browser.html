@@ -30,11 +30,22 @@
       try { backup[k] = localStorage.getItem(k); localStorage.removeItem(k); } catch (e) { backup[k] = null; }
     });
 
-    function load(src, done) {
-      var f = document.createElement("iframe");
-      f.src = src;
-      f.onload = function () { done(f.contentWindow, f.contentDocument); };
-      document.getElementById("frames").appendChild(f);
+    // Pages run with these site settings, whatever config.js says.
+    var CONFIG = { points: true, postpone: true, exercise_settings: true };
+    function load(src, done) { loadWithConfig(src, CONFIG, done); }
+
+    // A page with its config.js replaced by `config`, shown in an iframe
+    // (same origin, so same saved progress).
+    function loadWithConfig(src, config, done) {
+      var base = new URL(src, location.href).href;
+      fetch(src).then(function (r) { return r.text(); }).then(function (html) {
+        var f = document.createElement("iframe");
+        f.srcdoc = html
+          .replace(/<head>/, '<head><base href="' + base + '">')
+          .replace(/<script src="[^"]*config\.js[^"]*"><\/script>/, "<script>globalThis.SITE_CONFIG = " + JSON.stringify(config) + ";<\/script>");
+        f.onload = function () { done(f.contentWindow, f.contentDocument); };
+        document.getElementById("frames").appendChild(f);
+      }).catch(finish);
     }
 
     function finish(error) {
@@ -420,13 +431,62 @@
           ok(info && !info.open, "landing: 'How training works' collapsed by default");
           ok(info && info.compareDocumentPosition(d2.getElementById("trainer-list")) & w2.Node.DOCUMENT_POSITION_PRECEDING, "landing: 'How training works' under the list");
           info.querySelector("summary").click();
-          ok(info.open && info.querySelectorAll("li").length === 6 && info.querySelector("li").offsetHeight > 0, "landing: 'How training works' opens, 6 points");
+          var shown = Array.prototype.filter.call(info.querySelectorAll("li"), function (li) { return !li.hidden; });
+          ok(info.open && shown.length === 6 && shown[0].offsetHeight > 0 && /^Spaced repetition/.test(shown[0].textContent), "landing: 'How training works' opens, 6 points");
           ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
           ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 3/.test(links[1].textContent), "landing: Preposizioni card with points");
           ok(links[2].getAttribute("href") === "trainers/coniugazione/index.html" && /Today: 4/.test(links[2].textContent), "landing: Coniugazione card with points");
           ok(links[3].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[3].textContent), "landing: Articoli card with points");
-          finish();
-        } catch (e) { finish(e); }
+        } catch (e) { return finish(e); }
+        settingsOff();
+      });
+    }
+
+    // config.js with every setting off: no points counted or shown anywhere;
+    // a phrase can only be marked Learned; no exercise choices (all "Mixed").
+    function settingsOff() {
+      var today = function (w) { return w.Core.Progress.dayKey(Date.now()); };
+      var OFF = { points: false, postpone: false, exercise_settings: false };
+      loadWithConfig("../trainers/articoli/index.html", OFF, function (w, d) {
+        try {
+          var $ = function (id) { return d.getElementById(id); };
+          var before = JSON.parse(w.localStorage.getItem(ART_KEY));
+          ok(!$("today-points") && !d.querySelector(".today"), "points off: no points on the start screen");
+          ok($("study-set").hidden, "postpone off: no choice of postponed / due phrases");
+          ok(!d.querySelector('input[name="filter"]') && !d.querySelector('input[name="filter2"]'), "exercise settings off: no Article / Number choice");
+          ok($("use-choices"), "exercise settings off: the answer-buttons option stays");
+          ok($("n-all").textContent === "(" + w.Articoli.pack().items.filter(function (i) { return !(before.items[i.id] || {}).learned; }).length + ")", "exercise settings off: every non-learned phrase counted (" + $("n-all").textContent + ")");
+          ok(!d.querySelector('#list-filter option[value="postponed"]') && !d.querySelector('#list-filter option[value="due"]'), "postpone off: list cannot filter postponed / due");
+          $("count").value = "1";
+          $("start").click();
+          var tag = $("tag").textContent, prompt = $("phrase").textContent;
+          var item = w.Articoli.pack().items.filter(function (i) {
+            return i.prompt === prompt && (i.kind === "ind") === /^indeterminativo/.test(tag) && (i.number === "pl") === /plurale$/.test(tag);
+          })[0];
+          if (!$("choices").hidden) d.querySelector('#choices button[data-option="' + item.article + '"]').click();
+          else { $("answer").value = item.answer; $("answer").dispatchEvent(new w.Event("input", { bubbles: true })); }
+          ok($("answer").className === "correct", "points off: answer accepted");
+          var after = JSON.parse(w.localStorage.getItem(ART_KEY));
+          ok(after.points[today(w)] === before.points[today(w)], "points off: no point counted (" + after.points[today(w)] + ")");
+          ok(after.items[item.id].ok === ((before.items[item.id] || {}).ok || 0) + 1, "points off: the answer still counts in the statistics");
+          var marks = Array.prototype.map.call(d.querySelectorAll("#mark button"), function (b) { return b.textContent; });
+          ok(marks.length === 1 && /^Learned/.test(marks[0]), "postpone off: only the Learned button (" + marks.join(", ") + ")");
+          ok(!/Postponed|Due/.test($("mark-status").textContent), "postpone off: no repeat date in the status");
+          d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "1", bubbles: true }));
+          ok(!$("screen-quiz").hidden && !JSON.parse(w.localStorage.getItem(ART_KEY)).items[item.id].due, "postpone off: hotkey 1 does nothing");
+          d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "e", bubbles: true }));
+          ok(JSON.parse(w.localStorage.getItem(ART_KEY)).items[item.id].learned && !$("screen-result").hidden, "postpone off: E marks it learned");
+        } catch (e) { return finish(e); }
+
+        loadWithConfig("../index.html", OFF, function (w2, d2) {
+          try {
+            var total = d2.getElementById("today-points");
+            ok(total && total.closest("[hidden]"), "points off: landing hides today's points");
+            ok(d2.querySelectorAll(".trainer-link").length === 4 && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
+            ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden, "postpone off: 'How training works' explains only Learned");
+            finish();
+          } catch (e) { finish(e); }
+        });
       });
     }
   })();

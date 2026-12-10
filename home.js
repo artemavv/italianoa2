@@ -1,5 +1,6 @@
 // Landing page: the list of trainers (trainers.js) with today's points of
-// each one, read from the progress it saved in this browser.
+// each one, read from the progress it saved in this browser (unless points
+// are turned off in config.js), and "How training works" for the settings.
 (function () {
   "use strict";
 
@@ -7,12 +8,15 @@
   var store = null;
   try { store = window.localStorage; } catch (e) { store = null; }
 
+  var config = window.SITE_CONFIG;
+  var points = !(config && config.points === false);
+  var postpone = !(config && config.postpone === false);
   var now = Date.now(), total = 0;
   var list = document.getElementById("trainer-list");
 
   TRAINERS.forEach(function (t) {
-    var points = Progress.pointsToday(Progress.load(store, t.storageKey), now);
-    total += points;
+    var today = points ? Progress.pointsToday(Progress.load(store, t.storageKey), now) : 0;
+    total += today;
 
     var li = document.createElement("li");
     var a = document.createElement("a");
@@ -28,18 +32,24 @@
       title.appendChild(document.createTextNode(" "));
       title.appendChild(en);
     }
-    var pts = document.createElement("span");
-    pts.className = "n";
-    pts.textContent = "Today: " + points;
     var text = document.createElement("span");
     text.className = "trainer-text";
     text.textContent = t.text;
     a.appendChild(title);
-    a.appendChild(pts);
+    if (points) {
+      var pts = document.createElement("span");
+      pts.className = "n";
+      pts.textContent = "Today: " + today;
+      a.appendChild(pts);
+    }
     a.appendChild(text);
     li.appendChild(a);
     list.appendChild(li);
   });
 
   document.getElementById("today-points").textContent = total;
+  if (!points) document.getElementById("today-points").parentNode.hidden = true;
+  // "How training works": the spaced-repetition point, or only "Learned".
+  document.getElementById("how-postpone").hidden = !postpone;
+  document.getElementById("how-learned").hidden = postpone;
 })();

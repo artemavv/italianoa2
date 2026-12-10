@@ -17,7 +17,8 @@
     <details class="notes how-to home-info" id="how-it-works">
       <summary>How training works</summary>
       <ul>
-        <li><strong>Spaced repetition.</strong> After each answer, mark the phrase <strong>Learned</strong> (it is never asked again) or <strong>Repeat in 1, 3 or 5 days</strong>. Phrases due for a repeat come first in the next run, and the start screen can offer only postponed or only due ones. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> repeat in 1 / 3 / 5 days, <kbd>Enter</kbd> next phrase. Progress is saved in this browser, separately for each trainer.</li>
+        <li id="how-learned" hidden><strong>Learned phrases.</strong> After each answer, mark the phrase <strong>Learned</strong> when you know it: it is never asked again. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>Enter</kbd> next phrase. Progress is saved in this browser, separately for each trainer.</li>
+        <li id="how-postpone"><strong>Spaced repetition.</strong> After each answer, mark the phrase <strong>Learned</strong> (it is never asked again) or <strong>Repeat in 1, 3 or 5 days</strong>. Phrases due for a repeat come first in the next run, and the start screen can offer only postponed or only due ones. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> repeat in 1 / 3 / 5 days, <kbd>Enter</kbd> next phrase. Progress is saved in this browser, separately for each trainer.</li>
         <li><strong>Mistakes come back.</strong> A phrase answered wrongly is asked twice more in the same run: right after the next phrase, and again a few phrases later.</li>
         <li><strong>Red and green letters.</strong> After <strong>Check</strong>, your answer is shown letter by letter: <span class="demo ok">green</span> letters are right, <span class="demo bad">red</span> ones are wrong or extra, and a red <span class="demo missing">_</span> marks a missing letter. The correct answer and short notes on the rule follow.</li>
         <li><strong>Correct answers are accepted at once.</strong> As soon as what you type is right, the field turns green; no need to press Check. (A trainer may offer to accept answers only after Enter or Check instead.)</li>
@@ -28,8 +29,9 @@
   </main>
   </div>
 
+  <script src="config.js?v=3577a4d5"></script>
   <script src="core/progress.js?v=ba8c4d48"></script>
   <script src="trainers.js?v=5f191da9"></script>
-  <script src="home.js?v=d11acfe2"></script>
+  <script src="home.js?v=1c7b691d"></script>
 </body>
 </html>

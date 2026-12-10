@@ -1,6 +1,7 @@
 // The shared trainer UI: start screen, training run, list of all items and
-// result screen. A trainer page loads core/text.js, core/session.js,
-// core/progress.js and this file, then its own data and pack, and calls
+// result screen. A trainer page loads config.js (site settings, see below),
+// core/text.js, core/session.js, core/progress.js and this file, then its own
+// data and pack, and calls
 //
 //   Core.Trainer.start(pack, document.getElementById("trainer"));
 //
@@ -90,8 +91,21 @@
     });
   }
 
-  function markup(pack) {
-    var filters = FILTERS(pack);
+  // Site settings (config.js, SITE_CONFIG), all on unless set to false; a
+  // missing file or key means on.
+  //   points    count and show today's points
+  //   postpone  offer "Repeat in 1 / 3 / 5 days" after an answer (off: only
+  //             "Learned"; saved due dates are kept but ignored)
+  //   exercise_settings  offer the pack's filters on the start screen (off:
+  //             none shown, every run is "Mixed": all items)
+  function setting(name) {
+    var c = root.SITE_CONFIG;
+    return !(c && c[name] === false);
+  }
+
+  function markup(pack, opts) {
+    var points = opts.points, postpone = opts.postpone;
+    var filters = opts.filters;
     var accents = pack.accents || DEFAULT_ACCENTS;
     return "" +
       '<h1>' + esc(pack.title) + (pack.titleEn ? ' <span class="title-en">(' + esc(pack.titleEn) + ')</span>' : "") + '</h1>' +
@@ -100,10 +114,10 @@
       '<section id="screen-start">' +
         (pack.lead ? '<p class="lead">' + esc(pack.lead) + '</p>' : "") +
         (pack.howTo ? '<details class="notes how-to" id="how-to"><summary>How to answer</summary>' + pack.howTo + '</details>' : "") +
-        '<p class="today">Today\'s points: <strong id="today-points">0</strong></p>' +
+        (points ? '<p class="today">Today\'s points: <strong id="today-points">0</strong></p>' : "") +
         '<p id="overview" class="overview"></p>' +
         '<form id="start-form">' +
-          '<fieldset class="field"><legend>Study</legend>' +
+          '<fieldset class="field" id="study-set"' + (postpone ? "" : " hidden") + '><legend>Study</legend>' +
             '<label class="radio"><input type="radio" name="set" value="all" checked> All non-learned phrases <span class="n" id="n-all"></span></label>' +
             '<label class="radio"><input type="radio" name="set" value="postponed"> Only postponed phrases <span class="n" id="n-postponed"></span></label>' +
             '<label class="radio"><input type="radio" name="set" value="due"> Only phrases due for a repeat <span class="n" id="n-due"></span></label>' +
@@ -169,10 +183,10 @@
           '<p id="mark-status" class="mark-status"></p>' +
           '<div class="mark-buttons">' +
             '<button type="button" class="secondary" data-action="learned">Learned <kbd>E</kbd></button>' +
-            Progress.POSTPONE_DAYS.map(function (d, i) {
+            (postpone ? Progress.POSTPONE_DAYS.map(function (d, i) {
               return '<button type="button" class="secondary" data-action="postpone" data-days="' + d + '">' +
                 (i === 0 ? "Repeat in " : "in ") + Text.plural(d, "day") + ' <kbd>' + (i + 1) + '</kbd></button>';
-            }).join("") +
+            }).join("") : "") +
           '</div>' +
         '</div>' +
       '</section>' +
@@ -186,8 +200,8 @@
           '<label class="sr-only" for="list-filter">Show</label>' +
           '<select id="list-filter">' +
             '<option value="all">Non-learned</option>' +
-            '<option value="postponed">Postponed</option>' +
-            '<option value="due">Due for a repeat</option>' +
+            (postpone ? '<option value="postponed">Postponed</option>' +
+              '<option value="due">Due for a repeat</option>' : "") +
             '<option value="learned">Learned</option>' +
             '<option value="everything">Everything</option>' +
           '</select>' +
@@ -212,7 +226,9 @@
   }
 
   function start(pack, container) {
-    container.innerHTML = markup(pack);
+    var points = setting("points"), postpone = setting("postpone");
+    var filters = setting("exercise_settings") ? FILTERS(pack) : [];   // none: "Mixed"
+    container.innerHTML = markup(pack, { points: points, postpone: postpone, filters: filters });
 
     var $ = function (id) { return container.querySelector("#" + id); };
     var screens = { start: $("screen-start"), quiz: $("screen-quiz"), result: $("screen-result"), list: $("screen-list") };
@@ -263,7 +279,7 @@
     // Items matching the pack's filter choices on the start screen (all of them).
     function filtered() {
       var tests = [];
-      FILTERS(pack).forEach(function (filter, i) {
+      filters.forEach(function (filter, i) {
         var value = els.startForm.elements[filterName(i)].value;
         var opt = filter.options.filter(function (o) { return o.value === value; })[0];
         if (opt && opt.test) tests.push(opt.test);
@@ -333,7 +349,7 @@
         ? "Nothing to study here: every phrase of this selection is learned."
         : "";
       els.overview.textContent = overallText();
-      els.todayPoints.textContent = Progress.pointsToday(progress, now);
+      if (points) els.todayPoints.textContent = Progress.pointsToday(progress, now);
     }
 
     function startQuiz() {
@@ -348,7 +364,7 @@
 
       // Items that are due for a repeat go first.
       state.items = Session.selectItems(pool, count, null, function (p) {
-        return Progress.isDue(Progress.get(progress, p.id), now);
+        return postpone && Progress.isDue(Progress.get(progress, p.id), now);
       });
       state.index = 0;
       state.correct = 0;
@@ -484,7 +500,7 @@
     function statusText(p) {
       var it = Progress.get(progress, p.id);
       var text = Text.plural(it.ok, "correct answer") + ", " + Text.plural(it.fail, "mistake") + " so far.";
-      if (Progress.isPostponed(it)) {
+      if (postpone && Progress.isPostponed(it)) {
         text += Progress.isDue(it, Date.now())
           ? " Due for a repeat."
           : " Postponed until " + new Date(it.due).toLocaleDateString() + ".";
@@ -503,7 +519,7 @@
         Session.scheduleRepeats(state.items, state.index);
         updateCounter();
       }
-      if (correct) Progress.addPoint(progress, Date.now());
+      if (correct && points) Progress.addPoint(progress, Date.now());
       persist();
       if (p.translation) setTranslation(true);
       els.markStatus.textContent = statusText(p);
@@ -617,7 +633,7 @@
     // Hotkeys, available once the item has been answered.
     // 1 / 2 / 3: postpone (same order as the buttons), E: learned, Enter: next.
     var HOTKEY_DAYS = {};
-    Progress.POSTPONE_DAYS.forEach(function (d, i) { HOTKEY_DAYS[String(i + 1)] = d; });
+    if (postpone) Progress.POSTPONE_DAYS.forEach(function (d, i) { HOTKEY_DAYS[String(i + 1)] = d; });
     document.addEventListener("keydown", function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (screens.quiz.hidden || !state.answered) return;
@@ -700,7 +716,7 @@
     });
 
     els.reset.addEventListener("click", function () {
-      if (!root.confirm("Erase all saved progress (learned phrases, postponed phrases, statistics and points)?")) return;
+      if (!root.confirm("Erase all saved progress (learned phrases, " + (postpone ? "postponed phrases, " : "") + "statistics" + (points ? " and points" : "") + ")?")) return;
       var settings = progress.settings;
       progress = Progress.emptyState();
       if (settings) progress.settings = settings;   // choices, not progress
@@ -723,6 +739,7 @@
 
     function statusLabel(it, now) {
       if (it.learned) return "Learned";
+      if (!postpone) return "";
       if (Progress.isDue(it, now)) return "Due";
       if (Progress.isPostponed(it)) return "Postponed until " + new Date(it.due).toLocaleDateString();
       return "";
