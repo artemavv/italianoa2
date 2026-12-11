@@ -1,16 +1,8 @@
 // Checks of the Pronomi trainer: pack logic and data. Run with: node tests/pronomi.test.js
 const assert = require("assert");
-const path = require("path");
-const ROOT = path.join(__dirname, "..");
-const T = require(path.join(ROOT, "core", "text.js"));
-require(path.join(ROOT, "core", "session.js"));
-require(path.join(ROOT, "core", "progress.js"));
-const Trainer = require(path.join(ROOT, "core", "trainer.js"));
-require(path.join(ROOT, "trainers", "pronomi", "data.js"));
-const P = require(path.join(ROOT, "trainers", "pronomi", "pack.js"));
-const D = globalThis.PRONOMI_DATA;
-const problems = [];
-const fail = (msg) => problems.push(msg);
+const { Core, trainer, fail, done } = require("./load");
+const { Text: T, Trainer } = Core;
+const { pack: P, data: D } = trainer("pronomi");
 
 // ---- Prompt parsing ----
 
@@ -50,10 +42,10 @@ assert.ok(!T.isCorrect("sì, le scrive", Trainer.prepareItem(paolo)));
 
 // ---- Tag patterns and notes ----
 
-assert.ok(P.tagMatches("combined:glie*", "combined:gliela"));
-assert.ok(!P.tagMatches("combined:glie*", "combined:te lo"));
-assert.ok(P.tagMatches("swap", "swap"));
-assert.ok(!P.tagMatches("swap", "swapped"));
+assert.ok(T.tagMatches("combined:glie*", "combined:gliela"));
+assert.ok(!T.tagMatches("combined:glie*", "combined:te lo"));
+assert.ok(T.tagMatches("swap", "swap"));
+assert.ok(!T.tagMatches("swap", "swapped"));
 const notesData = { notes: [{ text: "a", for: ["direct"] }, { text: "b", for: ["direct:l*", "x"] }, { text: "c", for: ["indirect"] }] };
 assert.deepStrictEqual(P.notesFor(item, notesData), ["a", "b"]);
 assert.deepStrictEqual(P.notesFor({ tags: ["indirect", "indirect:gli"] }, notesData), ["c"]);
@@ -168,7 +160,7 @@ function conventionProblems(e) {
 
   // Tags have a note; at least one note applies.
   for (const t of tags)
-    if (!notePatterns.some((p) => P.tagMatches(p, t))) out.push(where + `tag "${t}" has no note (typo?)`);
+    if (!notePatterns.some((p) => T.tagMatches(p, t))) out.push(where + `tag "${t}" has no note (typo?)`);
   if (P.notesFor(item, D).length === 0) out.push(where + "no note applies");
   return out;
 }
@@ -204,7 +196,7 @@ broken({ it: "Compri il pane?" }, "nothing underlined");
 
 // Every note tag matches at least one entry (catches typos in notes).
 for (const pattern of notePatterns)
-  if (!items.some((i) => i.tags.some((t) => P.tagMatches(pattern, t)))) fail(`note tag "${pattern}" matches no entry`);
+  if (!items.some((i) => i.tags.some((t) => T.tagMatches(pattern, t)))) fail(`note tag "${pattern}" matches no entry`);
 
 // No two entries share a translation (usually a copy-paste slip).
 const ens = D.entries.map((e) => e.en);
@@ -245,9 +237,5 @@ for (const [prompt, answer] of examples) {
 assert.strictEqual(P.breakdownFor(items.find((i) => i.prompt === "Mi dai il libro?"))[0].parts, "ti + lo");
 assert.ok(P.notesFor(items.find((i) => i.prompt === "Mi dai il libro?"), D).some((t) => /\*\*mi\*\*.*becomes \*\*ti\*\*/.test(t)));
 
-if (problems.length) {
-  console.error(problems.join("\n"));
-  process.exit(1);
-}
 const byCat = (c) => D.entries.filter((e) => e.cat === c).length;
-console.log(`OK: pronomi — ${D.entries.length} entries (direct ${byCat("direct")}, indirect ${byCat("indirect")}, combined ${byCat("combined")}), ${D.notes.length} notes`);
+done(`OK: pronomi — ${D.entries.length} entries (direct ${byCat("direct")}, indirect ${byCat("indirect")}, combined ${byCat("combined")}), ${D.notes.length} notes`);

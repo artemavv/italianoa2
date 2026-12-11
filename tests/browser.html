@@ -48,6 +48,36 @@
       }).catch(finish);
     }
 
+    // Shortcuts for driving a page loaded in an iframe.
+    function helpers(w, d) {
+      var $ = function (id) { return d.getElementById(id); };
+      return {
+        $: $,
+        vis: function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); },
+        // Types into the answer field and fires "input", like the keyboard.
+        type: function (text) {
+          $("answer").value = text;
+          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
+        },
+        key: function (k) { d.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); },
+        // The prompt as text, without the glosses revealed after nouns and verbs.
+        prompt: function () {
+          return Array.prototype.filter.call($("phrase").childNodes, function (n) {
+            return !(n.classList && n.classList.contains("gloss"));
+          }).map(function (n) { return n.textContent; }).join("");
+        },
+        // The item of `items` whose prompt is shown. Articoli has the same
+        // prompt four times: its tag names the kind of article and the number.
+        itemNow: function (items) {
+          var text = this.prompt(), tag = $("tag").textContent;
+          return items.filter(function (i) {
+            return i.prompt === text && (!i.kind ||
+              (i.kind === "ind") === /^indeterminativo/.test(tag) && (i.number === "pl") === /plurale$/.test(tag));
+          })[0];
+        }
+      };
+    }
+
     function finish(error) {
       if (error) { failed++; log.push("FAIL exception: " + (error && error.stack || error)); }
       Object.keys(backup).forEach(function (k) {
@@ -62,22 +92,14 @@
 
     load("../trainers/pronomi/index.html", function (w, d) {
       try {
-        var $ = function (id) { return d.getElementById(id); };
-        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type, key = h.key;
         var items = w.Pronomi.pack().items;
-        var itemNow = function () {
-          var text = $("phrase").textContent;
-          return items.filter(function (i) { return i.prompt === text; })[0];
-        };
-        var type = function (text) {
-          $("answer").value = text;
-          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
-        };
-        var key = function (k) { d.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); };
+        var itemNow = function () { return h.itemNow(items); };
         var shortest = function (item) { return w.Core.Text.expandOptional(item.answer).pop(); };
 
         var en = d.querySelector("h1 .title-en");
         ok(en && en.textContent === "(Pronouns)" && w.getComputedStyle(en).color !== w.getComputedStyle(d.querySelector("h1")).color, "title: English name in its own colour");
+        ok(d.querySelector(".home a") && d.querySelector(".home a").getAttribute("href") === "../../index.html", "title: link back to the main page (default homeHref)");
         // Start screen: "How to answer" is collapsed until opened.
         ok(!$("how-to").open, "start: 'How to answer' collapsed by default");
         $("how-to").querySelector("summary").click();
@@ -194,20 +216,9 @@
     // breakdown of articulated prepositions.
     function preposizioni(w, d) {
       try {
-        var $ = function (id) { return d.getElementById(id); };
-        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type, key = h.key;
         var items = w.Preposizioni.pack().items;
-        // The prompt as text, without the glosses revealed after the nouns.
-        var itemNow = function () {
-          var text = Array.prototype.filter.call($("phrase").childNodes, function (n) {
-            return !(n.classList && n.classList.contains("gloss"));
-          }).map(function (n) { return n.textContent; }).join("");
-          return items.filter(function (i) { return i.prompt === text; })[0];
-        };
-        var type = function (text) {
-          $("answer").value = text;
-          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
-        };
+        var itemNow = function () { return h.itemNow(items); };
 
         ok($("n-all").textContent === "(" + items.length + ")", "prep start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 2, "prep start: 2 reference panes");
@@ -261,19 +272,9 @@
     // verb-group filter, stem + ending breakdown.
     function coniugazione(w, d) {
       try {
-        var $ = function (id) { return d.getElementById(id); };
-        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type, key = h.key;
         var items = w.Coniugazione.pack().items;
-        var itemNow = function () {
-          var text = Array.prototype.filter.call($("phrase").childNodes, function (n) {
-            return !(n.classList && n.classList.contains("gloss"));
-          }).map(function (n) { return n.textContent; }).join("");
-          return items.filter(function (i) { return i.prompt === text; })[0];
-        };
-        var type = function (text) {
-          $("answer").value = text;
-          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
-        };
+        var itemNow = function () { return h.itemNow(items); };
 
         ok($("n-all").textContent === "(" + items.length + ")", "conj start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "conj start: 3 reference panes");
@@ -338,20 +339,10 @@
     // Articoli: answer with the article buttons (default) or by typing.
     function articoli(w, d) {
       try {
-        var $ = function (id) { return d.getElementById(id); };
-        var vis = function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); };
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type, key = h.key;
         var items = w.Articoli.pack().items;
-        // The tag names the kind of article and the number.
-        var itemNow = function () {
-          var tag = $("tag").textContent;
-          var kind = /^indeterminativo/.test(tag) ? "ind" : "def", number = /plurale$/.test(tag) ? "pl" : "sg";
-          return items.filter(function (i) { return i.prompt === $("phrase").textContent && i.kind === kind && i.number === number; })[0];
-        };
+        var itemNow = function () { return h.itemNow(items); };
         var button = function (article) { return d.querySelector('#choices button[data-option="' + article + '"]'); };
-        var type = function (text) {
-          $("answer").value = text;
-          $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
-        };
 
         ok(d.querySelector("h1").textContent === "Articoli (Articles)", "art title: " + d.querySelector("h1").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "art start: 3 reference panes");
@@ -449,7 +440,7 @@
       var OFF = { points: false, postpone: false, exercise_settings: false };
       loadWithConfig("../trainers/articoli/index.html", OFF, function (w, d) {
         try {
-          var $ = function (id) { return d.getElementById(id); };
+          var h = helpers(w, d), $ = h.$;
           var before = JSON.parse(w.localStorage.getItem(ART_KEY));
           ok(!$("today-points") && !d.querySelector(".today"), "points off: no points on the start screen");
           ok($("study-set").hidden, "postpone off: no choice of postponed / due phrases");
@@ -459,12 +450,9 @@
           ok(!d.querySelector('#list-filter option[value="postponed"]') && !d.querySelector('#list-filter option[value="due"]'), "postpone off: list cannot filter postponed / due");
           $("count").value = "1";
           $("start").click();
-          var tag = $("tag").textContent, prompt = $("phrase").textContent;
-          var item = w.Articoli.pack().items.filter(function (i) {
-            return i.prompt === prompt && (i.kind === "ind") === /^indeterminativo/.test(tag) && (i.number === "pl") === /plurale$/.test(tag);
-          })[0];
+          var item = h.itemNow(w.Articoli.pack().items);
           if (!$("choices").hidden) d.querySelector('#choices button[data-option="' + item.article + '"]').click();
-          else { $("answer").value = item.answer; $("answer").dispatchEvent(new w.Event("input", { bubbles: true })); }
+          else h.type(item.answer);
           ok($("answer").className === "correct", "points off: answer accepted");
           var after = JSON.parse(w.localStorage.getItem(ART_KEY));
           ok(after.points[today(w)] === before.points[today(w)], "points off: no point counted (" + after.points[today(w)] + ")");
@@ -472,9 +460,9 @@
           var marks = Array.prototype.map.call(d.querySelectorAll("#mark button"), function (b) { return b.textContent; });
           ok(marks.length === 1 && /^Learned/.test(marks[0]), "postpone off: only the Learned button (" + marks.join(", ") + ")");
           ok(!/Postponed|Due/.test($("mark-status").textContent), "postpone off: no repeat date in the status");
-          d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "1", bubbles: true }));
+          h.key("1");
           ok(!$("screen-quiz").hidden && !JSON.parse(w.localStorage.getItem(ART_KEY)).items[item.id].due, "postpone off: hotkey 1 does nothing");
-          d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "e", bubbles: true }));
+          h.key("e");
           ok(JSON.parse(w.localStorage.getItem(ART_KEY)).items[item.id].learned && !$("screen-result").hidden, "postpone off: E marks it learned");
         } catch (e) { return finish(e); }
 

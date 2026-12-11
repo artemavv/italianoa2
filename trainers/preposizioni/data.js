@@ -12,21 +12,10 @@
 //           lists the verbs the note applies to; "it" optionally restricts it
 //           to those Italian phrases of the verb (omit it for all of them).
 //           A phrase can match several notes.
-// subjects: the English subjects shown in conjugated phrases and the Italian
-//           person they map to. "pronouns" are the Italian subject pronouns
-//           that may optionally prefix the answer.
+// The subjects of conjugated phrases (I, you, he / she, ...) are shared with
+// Coniugazione: see core/subjects.js.
 
 globalThis.PREPOSIZIONI_DATA = {
-  subjects: [
-    { en: "I",     person: "io",   pronouns: ["io"] },
-    { en: "you",   person: "tu",   pronouns: ["tu"] },
-    { en: "he",     person: "lui",  pronouns: ["lui"] },
-    { en: "she",    person: "lui",  pronouns: ["lei"] },
-    { en: "y'all", person: "voi",  pronouns: ["voi"] },
-    { en: "we",    person: "noi",  pronouns: ["noi"] },
-    { en: "they",  person: "loro", pronouns: ["loro"] }
-  ],
-
   // Nouns inside each English phrase (keyed by the phrase's "en" text) and
   // their Italian translation, as [english, italian]. Listed in the order they
   // appear in the phrase. The Italian noun is shown bare (no article), so the

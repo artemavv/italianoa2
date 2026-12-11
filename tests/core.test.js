@@ -1,11 +1,7 @@
 // Checks of the shared core (no DOM). Run with: node tests/core.test.js
 const assert = require("assert");
-const path = require("path");
-const CORE = path.join(__dirname, "..", "core");
-const T = require(path.join(CORE, "text.js"));
-const S = require(path.join(CORE, "session.js"));
-const P = require(path.join(CORE, "progress.js"));
-const Trainer = require(path.join(CORE, "trainer.js"));   // must load without a DOM
+const { Core } = require("./load");   // the core must load without a DOM
+const { Text: T, Session: S, Progress: P, Trainer, Subjects: Sub, Settings } = Core;
 
 // ---- Text ----
 
@@ -146,4 +142,57 @@ assert.deepStrictEqual(P.load(mem, KEY).settings, { waitForCheck: true });
 assert.strictEqual(P.save({ setItem() { throw new Error("quota"); } }, KEY, st), false);
 assert.deepStrictEqual(P.load(null, KEY), P.emptyState());
 
-console.log("OK: core (text, session, progress, trainer helpers)");
+// ---- Notes by tags ----
+assert.ok(T.tagMatches("combined:glie*", "combined:gliela"));
+assert.ok(!T.tagMatches("combined:glie*", "combined:te lo"));
+assert.ok(T.tagMatches("swap", "swap") && !T.tagMatches("swap", "swapped"));
+const notes = [{ text: "A", for: ["x"] }, { text: "B", for: ["y*", "z"] }, { text: "C", for: ["w"] }];
+assert.deepStrictEqual(T.notesByTags(notes, ["x", "yes"]), ["A", "B"]);
+assert.deepStrictEqual(T.notesByTags(notes, ["q"]), []);
+assert.deepStrictEqual(T.notesByTags(undefined, ["x"]), []);
+
+// ---- Pack helpers: filter and tag from a table ----
+const TABLE = { a: { label: "A only", tag: "tag a", cls: "blue" }, b: { label: "B only", tag: "tag b", cls: "green" } };
+const ch = Trainer.choice("Kind", TABLE, "kind");
+assert.strictEqual(ch.legend, "Kind");
+assert.deepStrictEqual(ch.options.map((o) => [o.value, o.label]), [["mixed", "Mixed"], ["a", "A only"], ["b", "B only"]]);
+assert.ok(!ch.options[0].test && ch.options[1].test({ kind: "a" }) && !ch.options[1].test({ kind: "b" }));
+const tagOf = Trainer.tagFrom(TABLE, "kind");
+assert.deepStrictEqual(tagOf({ kind: "b" }), { text: "tag b", cls: "green" });
+assert.strictEqual(tagOf({ kind: "c" }), null);
+Trainer.mount(() => { throw new Error("mount must not build the pack without a page"); });
+
+// ---- Subjects ----
+assert.deepStrictEqual(Sub.PERSONS, ["io", "tu", "lui", "noi", "voi", "loro"]);
+assert.deepStrictEqual(Sub.forEntry(0).map((s) => s.en), ["I", "you", "he", "we", "y'all", "they"]);
+assert.deepStrictEqual(Sub.forEntry(1).map((s) => s.en), ["I", "you", "she", "we", "y'all", "they"]);
+assert.deepStrictEqual(Sub.forEntry(2)[2].en, "he");
+const she = Sub.forEntry(1)[2];
+assert.strictEqual(Sub.englishVerb(she, ["write", "writes"]), "writes");
+assert.strictEqual(Sub.englishVerb(Sub.forEntry(0)[0], ["write", "writes"]), "write");
+assert.deepStrictEqual(Sub.withPronouns(["scrive", "va"], she), ["scrive", "lei scrive", "va", "lei va"]);
+assert.ok(Sub.LIST.every((s) => Sub.PERSONS.includes(s.person) && s.pronouns.length > 0));
+
+// ---- Site settings: on unless config.js sets them to false ----
+const savedConfig = globalThis.SITE_CONFIG;
+delete globalThis.SITE_CONFIG;
+assert.ok(Settings.on("points"));                       // no config.js
+globalThis.SITE_CONFIG = { points: false, postpone: true };
+assert.ok(!Settings.on("points") && Settings.on("postpone") && Settings.on("exercise_settings"));
+globalThis.SITE_CONFIG = savedConfig;
+
+// ---- Progress: modes of the study set and the list ----
+{
+  const st = P.emptyState(), now = Date.now();
+  P.markLearned(st, "l");
+  P.postpone(st, "p", 3, now);
+  P.postpone(st, "d", 1, now - 2 * P.DAY_MS);
+  const ids = (mode) => P.filter(["l", "p", "d", "n"].map((id) => ({ id })), st, mode, now).map((i) => i.id).join();
+  assert.strictEqual(ids("all"), "p,d,n");
+  assert.strictEqual(ids("postponed"), "p,d");
+  assert.strictEqual(ids("due"), "d");
+  assert.strictEqual(ids("learned"), "l");
+  assert.strictEqual(ids("everything"), "l,p,d,n");
+}
+
+console.log("OK: core (settings, text, session, progress, trainer helpers, subjects)");

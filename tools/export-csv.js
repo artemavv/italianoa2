@@ -11,7 +11,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
-["text", "session", "progress", "trainer"].forEach((f) => require(path.join(ROOT, "core", f + ".js")));
+["text", "session", "progress", "trainer", "subjects"].forEach((f) => require(path.join(ROOT, "core", f + ".js")));
 const Text = globalThis.Core.Text;
 
 const cell = (s) => (/[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);

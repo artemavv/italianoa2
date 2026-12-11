@@ -1,9 +1,12 @@
 // The shared trainer UI: start screen, training run, list of all items and
-// result screen. A trainer page loads config.js (site settings, see below),
-// core/text.js, core/session.js, core/progress.js and this file, then its own
-// data and pack, and calls
+// result screen. A trainer page loads config.js and core/settings.js (site
+// settings), core/text.js, core/session.js, core/progress.js, this file and
+// core/subjects.js, then its own data and pack, which ends with
 //
-//   Core.Trainer.start(pack, document.getElementById("trainer"));
+//   Core.Trainer.mount(pack);   // = start(pack(), the page's #trainer element)
+//
+// Helpers for packs (end of this file): choice() and tagFrom() build a
+// filter and tagFor from a table of categories.
 //
 // The pack describes one trainer:
 //   title        heading of the card ("Pronomi")
@@ -43,7 +46,8 @@
 //                      of the text field; clicking one answers with
 //                      answerFor(item, option), checked like a typed answer.
 //   accents            optional letters for the accent buttons
-//   homeHref           optional link back to the list of trainers
+//   homeHref           link back to the list of trainers; default
+//                      "../../index.html" (trainers/<name>/index.html), null: none
 //
 // An item:
 //   id           stable across releases: saved progress is stored under it
@@ -62,15 +66,17 @@
   "use strict";
 
   var Core = root.Core;
-  var Text = Core.Text, Session = Core.Session, Progress = Core.Progress;
+  var Text = Core.Text, Session = Core.Session, Progress = Core.Progress, Settings = Core.Settings;
 
   var DEFAULT_ACCENTS = ["à", "è", "é", "ì", "í", "ò", "ó", "ù", "ú"];
   var TAG_CLASSES = { blue: 1, orange: 1, green: 1, purple: 1 };
 
   function esc(s) { return Text.escapeHtml(s); }
 
+  var DEFAULT_HOME = "../../index.html";
+
   // The pack's filters as an array (pack.filter is one choice or several).
-  function FILTERS(pack) { return pack.filter ? [].concat(pack.filter) : []; }
+  function filtersOf(pack) { return pack.filter ? [].concat(pack.filter) : []; }
   function filterName(i) { return i === 0 ? "filter" : "filter" + (i + 1); }
 
   // Fill in defaults so the UI can rely on every field.
@@ -91,25 +97,14 @@
     });
   }
 
-  // Site settings (config.js, SITE_CONFIG), all on unless set to false; a
-  // missing file or key means on.
-  //   points    count and show today's points
-  //   postpone  offer "Repeat in 1 / 3 / 5 days" after an answer (off: only
-  //             "Learned"; saved due dates are kept but ignored)
-  //   exercise_settings  offer the pack's filters on the start screen (off:
-  //             none shown, every run is "Mixed": all items)
-  function setting(name) {
-    var c = root.SITE_CONFIG;
-    return !(c && c[name] === false);
-  }
-
   function markup(pack, opts) {
     var points = opts.points, postpone = opts.postpone;
     var filters = opts.filters;
     var accents = pack.accents || DEFAULT_ACCENTS;
+    var home = pack.homeHref === undefined ? DEFAULT_HOME : pack.homeHref;
     return "" +
       '<h1>' + esc(pack.title) + (pack.titleEn ? ' <span class="title-en">(' + esc(pack.titleEn) + ')</span>' : "") + '</h1>' +
-      (pack.homeHref ? '<p class="home"><a href="' + esc(pack.homeHref) + '">← All trainers</a></p>' : "") +
+      (home ? '<p class="home"><a href="' + esc(home) + '">← All trainers</a></p>' : "") +
 
       '<section id="screen-start">' +
         (pack.lead ? '<p class="lead">' + esc(pack.lead) + '</p>' : "") +
@@ -226,8 +221,11 @@
   }
 
   function start(pack, container) {
-    var points = setting("points"), postpone = setting("postpone");
-    var filters = setting("exercise_settings") ? FILTERS(pack) : [];   // none: "Mixed"
+    // Site settings (core/settings.js). postpone off: only "Learned" is
+    // offered, saved due dates are kept but ignored. exercise_settings off:
+    // no filters, every run is "Mixed" (all items).
+    var points = Settings.on("points"), postpone = Settings.on("postpone");
+    var filters = Settings.on("exercise_settings") ? filtersOf(pack) : [];
     container.innerHTML = markup(pack, { points: points, postpone: postpone, filters: filters });
 
     var $ = function (id) { return container.querySelector("#" + id); };
@@ -245,7 +243,7 @@
       mark: $("mark"), markStatus: $("mark-status"), notes: $("notes"), breakdown: $("breakdown"),
       score: $("score"), scoreDetail: $("score-detail"), scoreOverall: $("score-overall"),
       restart: $("restart"), mainPage: $("main-page"),
-      choices: $("choices"), useChoices: $("use-choices")
+      choices: $("choices"), useChoices: $("use-choices"), waitCheck: $("wait-check")
     };
 
     // The static list of all items, built once by the pack, before any training.
@@ -445,33 +443,41 @@
       els.hint.hidden = !hint;
 
       els.answer.value = "";
-      els.answer.hidden = false;
-      els.accents.hidden = false;
-      els.review.hidden = true;
-      els.answer.readOnly = false;
-      els.answer.className = "";
-      els.check.hidden = false;
-      els.check.disabled = false;
-      els.next.hidden = true;
       els.mark.hidden = true;
       els.notes.hidden = true;
       els.breakdown.hidden = true;
       setFeedback("");
       if (usingChoices()) {
-        // Buttons instead of the text field.
-        els.answer.hidden = true;
-        els.accents.hidden = true;
-        els.check.hidden = true;
-        els.choices.hidden = false;
         var options = pack.choices.options;
         els.choices.innerHTML = (typeof options === "function" ? options(p) : options).map(function (o) {
           return '<button type="button" class="choice" data-option="' + esc(o) + '">' + esc(o) + '</button>';
         }).join("");
+        showAnswerArea("choices");
         choiceButtons()[0].focus();
       } else {
-        if (els.choices) els.choices.hidden = true;
+        showAnswerArea("typing");
         els.answer.focus();
       }
+    }
+
+    // What the answer area shows:
+    //   "typing"   the text field, accent buttons and Check
+    //   "choices"  the answer buttons (pack.choices) instead
+    //   "correct"  after a right answer: the field, green, and Next (the
+    //              answer buttons stay, locked, when they were used)
+    //   "review"   after a wrong answer: the typed text letter by letter,
+    //              the correct answer, and Next
+    function showAnswerArea(view) {
+      var answered = view === "correct" || view === "review";
+      var buttons = usingChoices();
+      els.answer.hidden = view !== "typing" && view !== "correct";
+      els.answer.readOnly = answered;
+      els.answer.className = view === "correct" ? "correct" : "";
+      els.accents.hidden = buttons || view === "review";
+      els.review.hidden = view !== "review";
+      if (els.choices) els.choices.hidden = !buttons;
+      els.check.hidden = buttons || answered;
+      els.next.hidden = !answered;
     }
 
     // ---- Answer buttons (pack.choices) ----
@@ -493,19 +499,26 @@
         b.className = "choice" + (good ? " right" : "") + (b.getAttribute("data-option") === option ? " chosen" + (good ? "" : " wrong") : "");
       });
       els.answer.value = value;
-      if (right) { els.answer.hidden = false; markCorrect(); }
-      else markWrong();
+      if (right) markCorrect(); else markWrong();
+    }
+
+    // "Due for a repeat" / "Postponed until 12/14/2026" / "" (never
+    // postponed, or postponing turned off).
+    function repeatText(it, now) {
+      if (!postpone || !Progress.isPostponed(it)) return "";
+      return Progress.isDue(it, now) ? "Due for a repeat" : "Postponed until " + new Date(it.due).toLocaleDateString();
+    }
+
+    // The answers as shown to the user: main answer first.
+    function allAnswers(p) {
+      return [p.answer].concat(p.alternatives).map(Text.displayAnswer);
     }
 
     function statusText(p) {
       var it = Progress.get(progress, p.id);
-      var text = Text.plural(it.ok, "correct answer") + ", " + Text.plural(it.fail, "mistake") + " so far.";
-      if (postpone && Progress.isPostponed(it)) {
-        text += Progress.isDue(it, Date.now())
-          ? " Due for a repeat."
-          : " Postponed until " + new Date(it.due).toLocaleDateString() + ".";
-      }
-      return text;
+      var repeat = repeatText(it, Date.now());
+      return Text.plural(it.ok, "correct answer") + ", " + Text.plural(it.fail, "mistake") + " so far." +
+        (repeat ? " " + repeat + "." : "");
     }
 
     // After an answer (right or wrong): record it and offer the marks.
@@ -530,10 +543,7 @@
 
     function markCorrect() {
       state.correct++;
-      els.answer.className = "correct";
-      els.answer.readOnly = true;
-      els.check.hidden = true;
-      els.next.hidden = false;
+      showAnswerArea("correct");
       setFeedback("Corretto!", "ok");
       afterAnswer(true);
       els.next.focus();
@@ -554,18 +564,12 @@
       els.marked.setAttribute("role", "img");
       els.marked.setAttribute("aria-label", "Your answer: " + shown.join(""));
       els.correctLine.innerHTML = (p.alternatives.length ? "Correct answers: " : "Correct answer: ") +
-        [p.answer].concat(p.alternatives).map(function (t) {
-          return "<strong>" + esc(Text.displayAnswer(t)) + "</strong>";
-        }).join(" or ");
+        allAnswers(p).map(function (t) { return "<strong>" + esc(t) + "</strong>"; }).join(" or ");
     }
 
     function markWrong() {
       renderReview(els.answer.value, current());
-      els.answer.hidden = true;
-      els.accents.hidden = true;
-      els.review.hidden = false;
-      els.check.hidden = true;
-      els.next.hidden = false;
+      showAnswerArea("review");
       setFeedback("");
       afterAnswer(false);
       els.next.focus();
@@ -592,7 +596,7 @@
     // (unless the start screen's "only after Enter or Check" is ticked).
     els.answer.addEventListener("input", function () {
       if (state.answered) return;
-      if (waitCheck && waitCheck.checked) return;
+      if (els.waitCheck && els.waitCheck.checked) return;
       if (Text.isCorrect(els.answer.value, current())) markCorrect();
     });
 
@@ -706,8 +710,7 @@
     }
 
     // "Accept the answer only after Enter or Check" and "answer with buttons".
-    var waitCheck = $("wait-check");
-    rememberedCheckbox(waitCheck, "waitForCheck");
+    rememberedCheckbox(els.waitCheck, "waitForCheck");
     rememberedCheckbox(els.useChoices, "useChoices");
 
     els.startForm.addEventListener("submit", function (e) {
@@ -738,15 +741,7 @@
     // ---- Full list of items ----
 
     function statusLabel(it, now) {
-      if (it.learned) return "Learned";
-      if (!postpone) return "";
-      if (Progress.isDue(it, now)) return "Due";
-      if (Progress.isPostponed(it)) return "Postponed until " + new Date(it.due).toLocaleDateString();
-      return "";
-    }
-
-    function allAnswers(p) {
-      return [p.answer].concat(p.alternatives).map(Text.displayAnswer);
+      return it.learned ? "Learned" : repeatText(it, now);
     }
 
     function renderList() {
@@ -754,10 +749,7 @@
       var which = els.listFilter.value;
       var q = Text.normalize(els.listSearch.value);
       var has = function (t) { return Text.normalize(t).indexOf(q) !== -1; };
-      var rows = ALL.filter(function (p) {
-        var it = Progress.get(progress, p.id);
-        if (which === "learned") { if (!it.learned) return false; }
-        else if (which !== "everything" && !Progress.filter([p], progress, which, now).length) return false;
+      var rows = Progress.filter(ALL, progress, which, now).filter(function (p) {
         return !q || has(p.prompt) || (p.translation && has(p.translation)) || allAnswers(p).some(has);
       });
 
@@ -799,7 +791,38 @@
     refreshStart();
   }
 
-  var Trainer = { start: start, prepareItem: prepareItem, DEFAULT_ACCENTS: DEFAULT_ACCENTS };
+  // ---- Helpers for packs ----
+
+  // A start-screen filter from a table of categories: "Mixed", then one
+  // option per key of `table` (label: table[key].label) matching the items
+  // whose `field` equals the key.
+  //   choice("Verb group", { are: { label: "-are verbs" }, ... }, "conj")
+  function choice(legend, table, field) {
+    return {
+      legend: legend,
+      options: [{ value: "mixed", label: "Mixed" }].concat(Object.keys(table).map(function (key) {
+        return { value: key, label: table[key].label, test: function (item) { return item[field] === key; } };
+      }))
+    };
+  }
+
+  // A pack's tagFor from the same table: table[item[field]] gives the tag's
+  // text (`tag`) and colour (`cls`).
+  function tagFrom(table, field) {
+    return function (item) {
+      var t = table[item[field]];
+      return t ? { text: t.tag, cls: t.cls } : null;
+    };
+  }
+
+  // The end of every pack.js: in a browser page with a #trainer element,
+  // start the trainer there (in Node, for tests and tools, do nothing).
+  function mount(makePack) {
+    var el = typeof document !== "undefined" && document.getElementById("trainer");
+    if (el) start(makePack(), el);
+  }
+
+  var Trainer = { start: start, prepareItem: prepareItem, choice: choice, tagFrom: tagFrom, mount: mount };
 
   root.Core.Trainer = Trainer;
   if (typeof module !== "undefined" && module.exports) module.exports = Trainer;

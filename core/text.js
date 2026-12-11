@@ -1,5 +1,6 @@
 // Text helpers shared by all trainers (no DOM): answer normalisation,
-// optional-word expansion, letter-by-letter comparison and note markup.
+// optional-word expansion, letter-by-letter comparison, notes (markup and
+// choosing them by tags).
 (function (root) {
   "use strict";
 
@@ -133,6 +134,24 @@
     return best.ops;
   }
 
+  // A note tag pattern: exact, or a prefix when it ends in "*"
+  // ("combined:glie*" matches "combined:gliela").
+  function tagMatches(pattern, tag) {
+    return pattern.charAt(pattern.length - 1) === "*"
+      ? tag.indexOf(pattern.slice(0, -1)) === 0
+      : tag === pattern;
+  }
+
+  // Texts of the notes ({ text, for: [tag patterns] }) that apply to an item
+  // with these tags: a note applies when one of its patterns matches a tag.
+  function notesByTags(notes, tags) {
+    return (notes || []).filter(function (n) {
+      return n.for.some(function (pattern) {
+        return tags.some(function (t) { return tagMatches(pattern, t); });
+      });
+    }).map(function (n) { return n.text; });
+  }
+
   function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
   var Text = {
@@ -148,6 +167,8 @@
     align: align,
     isCorrect: isCorrect,
     diffAnswer: diffAnswer,
+    tagMatches: tagMatches,
+    notesByTags: notesByTags,
     plural: plural
   };
 

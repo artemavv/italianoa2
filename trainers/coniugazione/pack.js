@@ -7,9 +7,9 @@
 (function (root) {
   "use strict";
 
-  var Text = root.Core.Text;
+  var Text = root.Core.Text, Trainer = root.Core.Trainer, Subjects = root.Core.Subjects;
 
-  var PERSONS = ["io", "tu", "lui", "noi", "voi", "loro"];
+  var PERSONS = Subjects.PERSONS;
 
   // Present tense endings of the three conjugations, in PERSONS order.
   var ENDINGS = {
@@ -79,10 +79,8 @@
   }
 
   function makeItem(verb, subject) {
-    var form = conjugate(verb, subject.person);
-    var en = subject.person === "lui" ? verb.en[1] : verb.en[0];
-    var parts = [{ text: Text.capitalize(subject.en) + " " }, { text: en, gloss: verb.v }];
-    var accepted = [form].concat(subject.pronouns.map(function (p) { return p + " " + form; }));
+    var a = analyze(verb, subject.person), form = a.form;
+    var parts = [{ text: Text.capitalize(subject.en) + " " }, { text: Subjects.englishVerb(subject, verb.en), gloss: verb.v }];
     return {
       // Stable across releases: progress is stored under it.
       id: verb.v + "|" + subject.person,
@@ -91,11 +89,12 @@
       prompt: parts.map(function (p) { return p.text; }).join(""),
       answer: form,
       alternatives: [],
-      accepted: accepted,
+      accepted: Subjects.withPronouns([form], subject),
       verb: verb.v,
       person: subject.person,
       conj: conjugation(verb),
-      tags: tagsOf(verb, subject.person)
+      tags: tagsOf(verb, subject.person),
+      breakdown: [{ form: form, parts: breakdownText(a) }]
     };
   }
 
@@ -103,39 +102,25 @@
   // Subjects sharing a person (he / she) take turns between verbs.
   function buildItems(data) {
     data = data || root.CONIUGAZIONE_DATA;
-    var byPerson = {};
-    data.subjects.forEach(function (s) { (byPerson[s.person] = byPerson[s.person] || []).push(s); });
     var all = [];
     data.verbs.forEach(function (verb, vi) {
-      PERSONS.forEach(function (person) {
-        var group = byPerson[person];
-        all.push(makeItem(verb, group[vi % group.length]));
-      });
+      Subjects.forEntry(vi).forEach(function (subject) { all.push(makeItem(verb, subject)); });
     });
     return all;
   }
 
   // Texts of all notes (data.notes) that apply to the item.
   function notesFor(item, data) {
-    data = data || root.CONIUGAZIONE_DATA;
-    return (data.notes || []).filter(function (n) {
-      return n.for.some(function (t) { return item.tags.indexOf(t) !== -1; });
-    }).map(function (n) { return n.text; });
+    return Text.notesByTags((data || root.CONIUGAZIONE_DATA).notes, item.tags);
   }
 
-  function breakdownFor(item, data) {
-    data = data || root.CONIUGAZIONE_DATA;
-    var verb = data.verbs.filter(function (v) { return v.v === item.verb; })[0];
-    if (!verb) return [];
-    var a = analyze(verb, item.person);
-    return [{ form: a.form, parts: breakdownText(a) }];
-  }
+  // "cercate = cerc- + -ate", made with the item (makeItem).
+  function breakdownFor(item) { return item.breakdown || []; }
 
   var HOW_TO =
     "<ul>" +
       "<li>Write only the verb, in the present tense, for the subject shown: <em>You write</em> → <em>scrivi</em>.</li>" +
-      "<li>The subject pronoun is not required (<em>io, tu, lui/lei, noi, voi, loro</em>), but it is accepted if you add it.</li>" +
-      "<li>Subjects: I = io, you = tu, he / she = third person singular (lui / lei, same verb form), we = noi, y'all = voi, they = loro.</li>" +
+      Subjects.HOW_TO +
       "<li>Click the English verb to see its Italian infinitive.</li>" +
       "<li>By default your answer is checked only when you press <em>Enter</em> or <em>Check</em>, so you can't find the ending by trying letters until the field turns green. Untick <em>Accept the answer only after Enter or “Check”</em> below to have a correct answer accepted as soon as it is typed.</li>" +
       "<li>All the verbs are regular. Some <em>-ire</em> verbs add <em>-isc-</em> (<em>finisco</em>), and <em>-care</em> / <em>-gare</em> / <em>-iare</em> verbs adjust their spelling (<em>cerchi</em>, <em>studi</em>): the notes after each answer explain it.</li>" +
@@ -149,23 +134,14 @@
       lead: "Translate each English subject + verb into Italian: the verb in the present tense (indicativo presente).",
       howTo: HOW_TO,
       storageKey: "coniugazione.progress.v1",
-      homeHref: "../../index.html",
       items: buildItems(data),
       placeholder: "Type the Italian verb",
       waitForCheck: true,
-      filter: {
-        legend: "Verb group",
-        options: [{ value: "mixed", label: "Mixed" }].concat(Object.keys(GROUPS).map(function (g) {
-          return { value: g, label: GROUPS[g].label, test: function (item) { return item.conj === g; } };
-        }))
-      },
-      tagFor: function (item) {
-        var g = GROUPS[item.conj];
-        return g ? { text: g.tag, cls: g.cls } : null;
-      },
+      filter: Trainer.choice("Verb group", GROUPS, "conj"),
+      tagFor: Trainer.tagFrom(GROUPS, "conj"),
       hint: function () { return "Conjugate the verb in the present tense. The subject pronoun is not required."; },
       notesFor: function (item) { return notesFor(item, data); },
-      breakdownFor: function (item) { return breakdownFor(item, data); }
+      breakdownFor: breakdownFor
     };
   }
 
@@ -187,8 +163,5 @@
   root.Coniugazione = Coniugazione;
   if (typeof module !== "undefined" && module.exports) module.exports = Coniugazione;
 
-  // In the browser: start the trainer in the page's #trainer element.
-  if (typeof document !== "undefined" && document.getElementById("trainer")) {
-    root.Core.Trainer.start(pack(), document.getElementById("trainer"));
-  }
+  Trainer.mount(pack);
 })(typeof globalThis !== "undefined" ? globalThis : window);

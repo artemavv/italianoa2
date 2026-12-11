@@ -1,16 +1,8 @@
 // Checks of the Preposizioni trainer: pack logic and data. Run with: node tests/preposizioni.test.js
 const assert = require("assert");
-const path = require("path");
-const ROOT = path.join(__dirname, "..");
-const T = require(path.join(ROOT, "core", "text.js"));
-const S = require(path.join(ROOT, "core", "session.js"));
-require(path.join(ROOT, "core", "progress.js"));
-const Trainer = require(path.join(ROOT, "core", "trainer.js"));
-require(path.join(ROOT, "trainers", "preposizioni", "data.js"));
-const P = require(path.join(ROOT, "trainers", "preposizioni", "pack.js"));
-const D = globalThis.PREPOSIZIONI_DATA;
-const problems = [];
-const fail = (msg) => problems.push(msg);
+const { Core, trainer, fail, done } = require("./load");
+const { Text: T, Session: S, Trainer } = Core;
+const { pack: P, data: D } = trainer("preposizioni");
 
 const pack = P.pack(D);
 const all = pack.items.map(Trainer.prepareItem);
@@ -76,7 +68,7 @@ assert.strictEqual(new Set(all.map((p) => p.id)).size, all.length);
 assert.strictEqual(find("andare", "al cinema").id, "andare|al cinema|inf");
 assert.strictEqual(find("andare", "al cinema", "lui").id, "andare|al cinema|lui");
 assert.strictEqual(find("andare", "al cinema", "lui").group, "andare|al cinema");
-const persons = new Set(D.subjects.map((s) => s.person)).size;
+const persons = Core.Subjects.PERSONS.length;
 assert.strictEqual(all.length, D.phrases.length * (1 + persons));
 const prompts = all.map((p) => p.prompt);   // the browser test and the list tell phrases apart by prompt
 prompts.filter((x, i) => prompts.indexOf(x) !== i).forEach((x) => fail("duplicate prompt: " + x));
@@ -168,8 +160,4 @@ for (const p of D.phrases) {
   if (P.breakdownFor(find(p.v, p.it)).length !== expected) fail(`articulated forms not explained in "${p.it}"`);
 }
 
-if (problems.length) {
-  console.error(problems.join("\n"));
-  process.exit(1);
-}
-console.log(`OK: preposizioni — ${Object.keys(D.verbs).length} verbs, ${D.phrases.length} phrases (${all.length} items), ${D.notes.length} notes, ${allForms.length} articulated forms covered`);
+done(`OK: preposizioni — ${Object.keys(D.verbs).length} verbs, ${D.phrases.length} phrases (${all.length} items), ${D.notes.length} notes, ${allForms.length} articulated forms covered`);

@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
 
-  var Text = root.Core.Text;
+  var Text = root.Core.Text, Trainer = root.Core.Trainer, Subjects = root.Core.Subjects;
 
   var FORMS = {
     infinitive: { label: "Infinitive only",   tag: "modo Infinito",  cls: "blue",
@@ -37,25 +37,22 @@
   function makeItem(entry, subject, data) {
     var verb = data.verbs[entry.v];
     var ev = entry.ev || verb.en;
-    var prefix, answer, alternatives = [], accepted;
+    var prefix, answer, alternatives = [];
 
     if (subject === null) {
       prefix = "to " + ev[0] + " ";
       answer = entry.v + " " + entry.it;
       (entry.alt || []).forEach(function (a) { alternatives.push(a.v + " " + (a.it || entry.it)); });
     } else {
-      prefix = subject.en + " " + (subject.person === "lui" ? ev[1] : ev[0]) + " ";
+      prefix = subject.en + " " + Subjects.englishVerb(subject, ev) + " ";
       answer = verb.pres[subject.person] + " " + entry.it;
       (entry.alt || []).forEach(function (a) {
         alternatives.push(data.verbs[a.v].pres[subject.person] + " " + (a.it || entry.it));
       });
     }
     // The subject pronoun may optionally prefix any answer in the present.
-    accepted = [];
-    [answer].concat(alternatives).forEach(function (a) {
-      accepted.push(a);
-      if (subject !== null) subject.pronouns.forEach(function (p) { accepted.push(p + " " + a); });
-    });
+    var answers = [answer].concat(alternatives);
+    var accepted = subject === null ? answers : Subjects.withPronouns(answers, subject);
 
     var parts = [{ text: Text.capitalize(prefix) }].concat(
       splitNouns(entry.en, (data.nouns && data.nouns[entry.en]) || [])
@@ -78,23 +75,13 @@
   }
 
   // The static list of ALL items: for every data entry, one infinitive item
-  // and one per grammatical person. Subjects sharing a person (he / she)
-  // would give identical answers, so they take turns between entries
-  // instead of doubling the list.
+  // and one per grammatical person (he / she take turns between entries).
   function buildItems(data) {
     data = data || root.PREPOSIZIONI_DATA;
-    var byPerson = [], index = {};
-    data.subjects.forEach(function (s) {
-      if (!(s.person in index)) { index[s.person] = byPerson.length; byPerson.push([]); }
-      byPerson[index[s.person]].push(s);
-    });
-
     var all = [];
     data.phrases.forEach(function (entry, pi) {
       all.push(makeItem(entry, null, data));
-      byPerson.forEach(function (group) {
-        all.push(makeItem(entry, group[pi % group.length], data));
-      });
+      Subjects.forEntry(pi).forEach(function (subject) { all.push(makeItem(entry, subject, data)); });
     });
     return all;
   }
@@ -143,8 +130,7 @@
       "<li>Write the whole phrase: <em>verb + preposition + noun</em>, exactly as Italian has it. Include the article when Italian uses one (<em>al cinema</em>, <em>con un amico</em>) and leave it out when it doesn't (<em>a scuola</em>, <em>a casa</em>).</li>" +
       "<li><strong>Infinitive</strong> phrases (\"To go…\") need the infinitive: <em>andare al cinema</em>.</li>" +
       "<li><strong>Present tense</strong> phrases (\"She goes…\") need the verb conjugated for that subject: <em>va al cinema</em>.</li>" +
-      "<li>The subject pronoun is not required (<em>io, tu, lui/lei, noi, voi, loro</em>), but it is accepted if you add it.</li>" +
-      "<li>Subjects: I = io, you = tu, he / she = third person singular (lui / lei, same verb form), we = noi, y'all = voi, they = loro.</li>" +
+      Subjects.HOW_TO +
       "<li>A clicked noun is translated without the article (<em>cinema</em>, not <em>il cinema</em>): choosing the article is part of the exercise.</li>" +
     "</ul>";
 
@@ -156,19 +142,10 @@
       lead: "Translate each English phrase into Italian: verb + preposition + noun. Write the exact phrase, including the article.",
       howTo: HOW_TO,
       storageKey: "preposizioni.progress.v1",
-      homeHref: "../../index.html",
       items: buildItems(data),
       placeholder: "Type the Italian phrase",
-      filter: {
-        legend: "Verb form",
-        options: [{ value: "mixed", label: "Mixed" }].concat(Object.keys(FORMS).map(function (f) {
-          return { value: f, label: FORMS[f].label, test: function (item) { return item.form === f; } };
-        }))
-      },
-      tagFor: function (item) {
-        var f = FORMS[item.form];
-        return f ? { text: f.tag, cls: f.cls } : null;
-      },
+      filter: Trainer.choice("Verb form", FORMS, "form"),
+      tagFor: Trainer.tagFrom(FORMS, "form"),
       hint: function (item) { return FORMS[item.form] ? FORMS[item.form].hint : ""; },
       notesFor: function (item) { return notesFor(item, data); },
       breakdownFor: breakdownFor
@@ -190,8 +167,5 @@
   root.Preposizioni = Preposizioni;
   if (typeof module !== "undefined" && module.exports) module.exports = Preposizioni;
 
-  // In the browser: start the trainer in the page's #trainer element.
-  if (typeof document !== "undefined" && document.getElementById("trainer")) {
-    root.Core.Trainer.start(pack(), document.getElementById("trainer"));
-  }
+  Trainer.mount(pack);
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -8,9 +8,7 @@
   var store = null;
   try { store = window.localStorage; } catch (e) { store = null; }
 
-  var config = window.SITE_CONFIG;
-  var points = !(config && config.points === false);
-  var postpone = !(config && config.postpone === false);
+  var points = Core.Settings.on("points"), postpone = Core.Settings.on("postpone");
   var now = Date.now(), total = 0;
   var list = document.getElementById("trainer-list");
 

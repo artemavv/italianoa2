@@ -1,10 +1,8 @@
 // Training data for the Coniugazione trainer (A2): regular verbs, present
 // tense (modo indicativo, tempo presente).
 //
-// subjects: the English subjects shown in the prompts and the Italian person
-//           they map to. "pronouns" are the Italian subject pronouns that may
-//           optionally prefix the answer. He / she share a person and take
-//           turns between verbs.
+// The subjects (I, you, he / she, ...) are shared with Preposizioni: see
+// core/subjects.js.
 // verbs:    the Italian infinitive and its English [base, third-person-singular]
 //           forms. The present tense is built by pack.js from the ending of the
 //           infinitive (-are, -ere, -ire); "isc: true" marks -ire verbs that add
@@ -19,16 +17,6 @@
 //           -care / -gare, "iare" for -iare). A phrase can match several notes.
 
 globalThis.CONIUGAZIONE_DATA = {
-  subjects: [
-    { en: "I",     person: "io",   pronouns: ["io"] },
-    { en: "you",   person: "tu",   pronouns: ["tu"] },
-    { en: "he",    person: "lui",  pronouns: ["lui"] },
-    { en: "she",   person: "lui",  pronouns: ["lei"] },
-    { en: "we",    person: "noi",  pronouns: ["noi"] },
-    { en: "y'all", person: "voi",  pronouns: ["voi"] },
-    { en: "they",  person: "loro", pronouns: ["loro"] }
-  ],
-
   verbs: [
     // -are (first conjugation)
     { v: "parlare",    en: ["speak", "speaks"] },

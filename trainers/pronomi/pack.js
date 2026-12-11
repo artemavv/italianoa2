@@ -5,12 +5,12 @@
 (function (root) {
   "use strict";
 
-  var Text = root.Core.Text;
+  var Text = root.Core.Text, Trainer = root.Core.Trainer;
 
   var CATEGORIES = {
-    direct:   { label: "Direct pronouns",   tag: "pronome diretto",   cls: "blue" },
-    indirect: { label: "Indirect pronouns", tag: "pronome indiretto", cls: "orange" },
-    combined: { label: "Combined pronouns", tag: "pronomi combinati", cls: "purple" }
+    direct:   { label: "Direct pronouns only",   tag: "pronome diretto",   cls: "blue" },
+    indirect: { label: "Indirect pronouns only", tag: "pronome indiretto", cls: "orange" },
+    combined: { label: "Combined pronouns only", tag: "pronomi combinati", cls: "purple" }
   };
 
   // The pronouns allowed as `p` for each kind.
@@ -103,21 +103,10 @@
     return problems;
   }
 
-  // A tag pattern matches a tag exactly, or as a prefix when it ends in "*".
-  function tagMatches(pattern, tag) {
-    return pattern.charAt(pattern.length - 1) === "*"
-      ? tag.indexOf(pattern.slice(0, -1)) === 0
-      : tag === pattern;
-  }
-
-  // Texts of all notes that apply to the item.
+  // Texts of all notes that apply to the item (a note tag ending in "*"
+  // matches by prefix: "combined:glie*").
   function notesFor(item, data) {
-    data = data || root.PRONOMI_DATA;
-    return (data.notes || []).filter(function (n) {
-      return n.for.some(function (pattern) {
-        return item.tags.some(function (t) { return tagMatches(pattern, t); });
-      });
-    }).map(function (n) { return n.text; });
+    return Text.notesByTags((data || root.PRONOMI_DATA).notes, item.tags);
   }
 
   // "gliela = gli / le + la", "te lo = ti + lo", "l' = lo / la before a vowel".
@@ -151,19 +140,10 @@
       lead: "Answer each Italian sentence, replacing the underlined words with direct, indirect or combined pronouns.",
       howTo: HOW_TO,
       storageKey: "pronomi.progress.v1",
-      homeHref: "../../index.html",
       items: buildItems(data),
       placeholder: "Type the answer with pronouns",
-      filter: {
-        legend: "Pronouns",
-        options: [{ value: "mixed", label: "Mixed" }].concat(Object.keys(CATEGORIES).map(function (cat) {
-          return { value: cat, label: CATEGORIES[cat].label + " only", test: function (item) { return item.category === cat; } };
-        }))
-      },
-      tagFor: function (item) {
-        var c = CATEGORIES[item.category];
-        return c ? { text: c.tag, cls: c.cls } : null;
-      },
+      filter: Trainer.choice("Pronouns", CATEGORIES, "category"),
+      tagFor: Trainer.tagFrom(CATEGORIES, "category"),
       hint: hint,
       notesFor: function (item) { return notesFor(item, data); },
       breakdownFor: breakdownFor
@@ -180,7 +160,6 @@
     makeItem: makeItem,
     buildItems: buildItems,
     validate: validate,
-    tagMatches: tagMatches,
     notesFor: notesFor,
     breakdownFor: breakdownFor,
     hint: hint,
@@ -190,8 +169,5 @@
   root.Pronomi = Pronomi;
   if (typeof module !== "undefined" && module.exports) module.exports = Pronomi;
 
-  // In the browser: start the trainer in the page's #trainer element.
-  if (typeof document !== "undefined" && document.getElementById("trainer")) {
-    root.Core.Trainer.start(pack(), document.getElementById("trainer"));
-  }
+  Trainer.mount(pack);
 })(typeof globalThis !== "undefined" ? globalThis : window);

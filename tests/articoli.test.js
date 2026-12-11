@@ -1,16 +1,8 @@
 // Checks of the Articoli trainer: article rules, items and data. Run with: node tests/articoli.test.js
 const assert = require("assert");
-const path = require("path");
-const ROOT = path.join(__dirname, "..");
-const T = require(path.join(ROOT, "core", "text.js"));
-const S = require(path.join(ROOT, "core", "session.js"));
-require(path.join(ROOT, "core", "progress.js"));
-const Trainer = require(path.join(ROOT, "core", "trainer.js"));
-require(path.join(ROOT, "trainers", "articoli", "data.js"));
-const A = require(path.join(ROOT, "trainers", "articoli", "pack.js"));
-const D = globalThis.ARTICOLI_DATA;
-const problems = [];
-const fail = (msg) => problems.push(msg);
+const { Core, trainer, fail, done } = require("./load");
+const { Text: T, Session: S, Trainer } = Core;
+const { pack: A, data: D } = trainer("articoli");
 
 const pack = A.pack(D);
 const all = pack.items.map(Trainer.prepareItem);
@@ -193,8 +185,4 @@ assert.strictEqual(pack.notesFor(find("hotel", "pl", "ind")).length, 4);   // + 
 assert.ok(pack.notesFor(find("scuola", "sg"))[0].includes("**la**"));
 assert.ok(pack.notesFor(unAmico)[0].includes("no apostrophe"));
 
-if (problems.length) {
-  console.error(problems.join("\n"));
-  process.exit(1);
-}
-console.log(`OK: articoli — ${D.nouns.length} nouns (${all.length} items, definite and indefinite), ${D.notes.length} notes`);
+done(`OK: articoli — ${D.nouns.length} nouns (${all.length} items, definite and indefinite), ${D.notes.length} notes`);

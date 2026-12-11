@@ -63,12 +63,14 @@
     it.due = now + days * DAY_MS;
   }
 
-  function isLearned(item) { return !!item.learned; }
   function isPostponed(item) { return !item.learned && item.due !== null; }
   function isDue(item, now) { return isPostponed(item) && item.due <= now; }
 
-  // mode: "all" (every non-learned item) | "postponed" | "due"
+  // mode: "all" (every non-learned item) | "postponed" | "due" | "learned"
+  //       | "everything"
   function matches(item, mode, now) {
+    if (mode === "everything") return true;
+    if (mode === "learned") return item.learned;
     if (item.learned) return false;
     if (mode === "postponed") return isPostponed(item);
     if (mode === "due") return isDue(item, now);
@@ -156,7 +158,7 @@
     postpone: postpone,
     isPostponed: isPostponed,
     isDue: isDue,
-    isLearned: isLearned,
+    matches: matches,
     filter: filter,
     counts: counts,
     sanitize: sanitize,

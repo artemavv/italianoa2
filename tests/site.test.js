@@ -2,15 +2,9 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
-const ROOT = path.join(__dirname, "..");
-const problems = [];
-const fail = (msg) => problems.push(msg);
+const { ROOT, CORE, fail, done } = require("./load");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-require(path.join(ROOT, "core", "text.js"));
-require(path.join(ROOT, "core", "session.js"));
-require(path.join(ROOT, "core", "progress.js"));
-require(path.join(ROOT, "core", "trainer.js"));
 require(path.join(ROOT, "trainers.js"));
 const TRAINERS = globalThis.TRAINERS;
 
@@ -50,7 +44,7 @@ for (const page of pages) {
 // Trainer pages: the site settings and the core first (in dependency order),
 // then data, then the pack (which starts the trainer), with a #trainer
 // element to start in.
-const CORE_ORDER = ["config.js", "core/text.js", "core/session.js", "core/progress.js", "core/trainer.js"];
+const CORE_ORDER = ["config.js"].concat(CORE.map((f) => `core/${f}.js`));   // as tests/load.js
 for (const t of TRAINERS) {
   const loaded = assets(t.href).map((ref) => resolve(t.href, ref)).filter((f) => f.endsWith(".js"));
   const dir = path.dirname(t.href);
@@ -63,7 +57,6 @@ for (const t of TRAINERS) {
   // The landing page reads points under the pack's storage key.
   const pack = read(dir + "/pack.js");
   if (!pack.includes(`storageKey: "${t.storageKey}"`)) fail(`trainers.js: storageKey of ${t.title} differs from its pack`);
-  if (!/homeHref: "\.\.\/\.\.\/index\.html"/.test(pack)) fail(`${dir}/pack.js: homeHref should lead back to ../../index.html`);
   if (!t.title || !t.text) fail(`trainers.js: ${t.href} needs a title and a text`);
   for (const field of ["title", "titleEn"])
     if (!pack.includes(`${field}: "${t[field]}"`)) fail(`trainers.js: ${field} of ${t.title} differs from its pack`);
@@ -87,7 +80,7 @@ for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key
 }
 
 // The landing page loads what home.js needs.
-assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["config.js", "core/progress.js", "trainers.js", "home.js"]);
+assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["config.js", "core/settings.js", "core/progress.js", "trainers.js", "home.js"]);
 
 // Pronomi reference tables: the combined grid lists every combined form
 // the pack knows, and the direct / indirect tables every pronoun.
@@ -219,8 +212,4 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
   assert.ok(artRows.some((r) => r.startsWith("vespe,wasps,le vespe,")));
 }
 
-if (problems.length) {
-  console.error(problems.join("\n"));
-  process.exit(1);
-}
-console.log(`OK: site — ${pages.length} pages, ${TRAINERS.length} trainer(s)`);
+done(`OK: site — ${pages.length} pages, ${TRAINERS.length} trainer(s)`);

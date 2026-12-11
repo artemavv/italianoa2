@@ -1,16 +1,8 @@
 // Checks of the Coniugazione trainer: conjugation, items and data. Run with: node tests/coniugazione.test.js
 const assert = require("assert");
-const path = require("path");
-const ROOT = path.join(__dirname, "..");
-const T = require(path.join(ROOT, "core", "text.js"));
-const S = require(path.join(ROOT, "core", "session.js"));
-require(path.join(ROOT, "core", "progress.js"));
-const Trainer = require(path.join(ROOT, "core", "trainer.js"));
-require(path.join(ROOT, "trainers", "coniugazione", "data.js"));
-const C = require(path.join(ROOT, "trainers", "coniugazione", "pack.js"));
-const D = globalThis.CONIUGAZIONE_DATA;
-const problems = [];
-const fail = (msg) => problems.push(msg);
+const { Core, trainer, fail, done } = require("./load");
+const { Text: T, Session: S, Trainer } = Core;
+const { pack: C, data: D } = trainer("coniugazione");
 
 const pack = C.pack(D);
 const all = pack.items.map(Trainer.prepareItem);
@@ -153,8 +145,4 @@ assert.ok(notesOf("parlare", "loro").some((t) => t.includes("stressed")));
 assert.ok(notesOf("leggere", "io").some((t) => t.includes("*Leggere*")));
 assert.ok(!notesOf("finire", "io").some((t) => t.includes("(third conjugation)")));   // the -isc- note covers it
 
-if (problems.length) {
-  console.error(problems.join("\n"));
-  process.exit(1);
-}
-console.log(`OK: coniugazione — ${D.verbs.length} verbs (${all.length} items), ${D.notes.length} notes`);
+done(`OK: coniugazione — ${D.verbs.length} verbs (${all.length} items), ${D.notes.length} notes`);

@@ -8,6 +8,8 @@
 (function (root) {
   "use strict";
 
+  var Text = root.Core.Text, Trainer = root.Core.Trainer;
+
   // Answer buttons: the articles of the item's kind.
   var ARTICLES = {
     def: ["il", "lo", "l'", "la", "i", "gli", "le"],
@@ -140,10 +142,7 @@
   }
 
   function notesFor(item, data) {
-    data = data || root.ARTICOLI_DATA;
-    return (data.notes || []).filter(function (n) {
-      return n.for.some(function (t) { return item.tags.indexOf(t) !== -1; });
-    }).map(function (n) { return n.text; });
+    return Text.notesByTags((data || root.ARTICOLI_DATA).notes, item.tags);
   }
 
   function breakdownFor(item) {
@@ -161,24 +160,15 @@
 
   function pack(data) {
     data = data || root.ARTICOLI_DATA;
-    var choice = function (legend, table, field) {
-      return {
-        legend: legend,
-        options: [{ value: "mixed", label: "Mixed" }].concat(Object.keys(table).map(function (k) {
-          return { value: k, label: table[k].label, test: function (item) { return item[field] === k; } };
-        }))
-      };
-    };
     return {
       title: "Articoli",
       titleEn: "Articles",
       lead: "Give each Italian noun its definite or indefinite article: vespe → le vespe, delle vespe.",
       howTo: HOW_TO,
       storageKey: "articoli.progress.v1",
-      homeHref: "../../index.html",
       items: buildItems(data),
       placeholder: "Type the article and the noun",
-      filter: [choice("Article", KINDS, "kind"), choice("Number", NUMBERS, "number")],
+      filter: [Trainer.choice("Article", KINDS, "kind"), Trainer.choice("Number", NUMBERS, "number")],
       tagFor: function (item) {
         return { text: KINDS[item.kind].tag + " · " + NUMBERS[item.number].tag, cls: TAG_CLS[item.kind + "|" + item.number] };
       },
@@ -218,8 +208,5 @@
   root.Articoli = Articoli;
   if (typeof module !== "undefined" && module.exports) module.exports = Articoli;
 
-  // In the browser: start the trainer in the page's #trainer element.
-  if (typeof document !== "undefined" && document.getElementById("trainer")) {
-    root.Core.Trainer.start(pack(), document.getElementById("trainer"));
-  }
+  Trainer.mount(pack);
 })(typeof globalThis !== "undefined" ? globalThis : window);

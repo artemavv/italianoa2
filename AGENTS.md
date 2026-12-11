@@ -61,10 +61,14 @@ index.html, home.js     landing page: list of trainers, today's points, "How tra
 config.js               site settings (SITE_CONFIG): points, postponing, exercise settings
 trainers.js             the list of trainers (title, page, storage key, description)
 core/                   shared by all trainers
+  settings.js           reads config.js: Core.Settings.on("points") etc.
   text.js               answer normalisation, optional words, letter-by-letter diff, note markup
   session.js            choosing the phrases of a run, repeats of wrong answers
   progress.js           saved progress and daily points (one storage key per trainer)
-  trainer.js            the whole trainer UI; the pack contract is documented at its top
+  trainer.js            the whole trainer UI; the pack contract is documented at its top;
+                        helpers for packs (choice, tagFrom, mount)
+  subjects.js           subjects of conjugated phrases (I, you, he / she, ...), shared by
+                        Preposizioni and Coniugazione
   trainer.css           shared styles (light and dark)
 trainers/pronomi/       the Pronomi trainer
   index.html            page shell + reference tables (direct, indirect, combined, word order)
@@ -76,17 +80,17 @@ trainers/preposizioni/  the Preposizioni trainer (ported from Preposizioni_Codeb
   pack.js               builds every phrase x verb form and starts the trainer
 trainers/coniugazione/  the Coniugazione trainer (regular verbs, present tense)
   index.html            page shell + reference tables (endings, spelling changes, verb list)
-  data.js               subjects, verbs, notes
+  data.js               verbs, notes
   pack.js               conjugates every verb x person and starts the trainer
 trainers/articoli/      the Articoli trainer (definite and indefinite articles)
   index.html            page shell + reference tables (definite, indefinite articles, nouns that surprise)
   data.js               nouns (singular and plural with their articles), notes
   pack.js               builds every noun x article kind x number and starts the trainer
-tests/                  Node tests + a browser test
+tests/                  Node tests (load.js: shared setup) + a browser test
 tools/                  stamp.js (cache busting), export-csv.js
 ```
 
-Scripts on a trainer page load in this order: `config.js`, `core/text.js`, `core/session.js`, `core/progress.js`, `core/trainer.js`, the trainer's `data.js`, then its `pack.js` (which starts the trainer in `#trainer`). The tests check the order.
+Scripts on a trainer page load in this order: `config.js`, `core/settings.js`, `core/text.js`, `core/session.js`, `core/progress.js`, `core/trainer.js`, `core/subjects.js`, the trainer's `data.js`, then its `pack.js` (which ends with `Core.Trainer.mount(pack)`: starts the trainer in `#trainer`). The tests check the order.
 
 ## Trainer behaviour (core, same for every trainer)
 
@@ -103,7 +107,7 @@ Scripts on a trainer page load in this order: `config.js`, `core/text.js`, `core
 
 ## Site settings (`config.js`)
 
-`config.js` sets `SITE_CONFIG` for the landing page and every trainer (each page loads it first). Every setting is on unless set to `false`; a missing file or key means on. After editing it, run `node tools/stamp.js`.
+`config.js` sets `SITE_CONFIG` for the landing page and every trainer (each page loads it first, then `core/settings.js`, which reads it: `Core.Settings.on(name)`). Every setting is on unless set to `false`; a missing file or key means on. After editing it, run `node tools/stamp.js`.
 
 - `points: false`: no points are counted, and "Today's points" disappears from the landing page, the trainer cards and the start screens. Points saved earlier are kept and show again when it is set back to `true`; answers still count in the statistics.
 - `postpone: false`: after an answer only **Learned** is offered (hotkeys `1` / `2` / `3` do nothing); the start screen hides the Study choice (all non-learned phrases are studied), the list has no Postponed / Due filter, statuses show no repeat date, and due phrases no longer go first in a run. The landing page's "Spaced repetition" point is replaced by a "Learned phrases" one. Saved repeat dates are kept and count again when it is set back to `true`.
@@ -138,14 +142,17 @@ Answers to questions are also accepted with "sì" / "sì," in front. Statements 
 
 The tests enforce the conventions (see Tests). When adding phrases, run them: they point at the exact entry and rule.
 
+## Subjects (`core/subjects.js`)
+
+Preposizioni and Coniugazione share the subjects of conjugated phrases: English subject → Italian person, plus the subject pronouns accepted (optionally) before the answer: I = io, you = tu, he / she = lui (pronoun *lui* / *lei*), we = noi, y'all = voi, they = loro. He and she share a person, so they take turns between source entries (`forEntry(index)`: entry 0 gets "he", entry 1 "she", …) instead of doubling the items. `withPronouns` adds the pronoun variants to the accepted answers, `englishVerb` picks the English verb form, `HOW_TO` holds the two "How to answer" lines about subjects.
+
 ## Preposizioni data (`trainers/preposizioni/data.js`)
 
-Same format as in the first project (sets `PREPOSIZIONI_DATA`):
+Same format as in the first project (sets `PREPOSIZIONI_DATA`), except the subjects, which are in `core/subjects.js`:
 
 - `verbs`: infinitive → `en: [base, 3rd person]` and the six present-tense forms `pres`.
 - `phrases`: `{ v: "andare", it: "al cinema", en: "to the cinema" }`; `ev` overrides the English verb (fare → have / take), `alt: [{ v, it? }]` adds other accepted verbs / phrases (abitare ↔ vivere).
 - `nouns`: per English phrase, the `[english, italian]` nouns that become gloss buttons (bare noun, no article).
-- `subjects`: English subject → Italian person, plus the subject pronouns optionally accepted before the answer. He / she share a person and take turns between entries.
 - `notes`: `{ text, for: [{ v, it? }] }`; without `it` a note covers every phrase of the verb.
 
 Every entry gives one infinitive item and one per person (121 entries → 847 items). Item ids are `verb|phrase|person` (`inf` for the infinitive), exactly as in the first project, and the storage key is the same, so progress saved by the old page on the same origin carries over. Changing a phrase's `v` or `it` resets its progress. The breakdown line explains articulated prepositions (al, dei, nell', …).
@@ -156,7 +163,6 @@ The tests check: verbs complete; every noun found in both languages; possessives
 
 Regular verbs, *modo indicativo, tempo presente* (sets `CONIUGAZIONE_DATA`):
 
-- `subjects`: as in Preposizioni (I, you, he / she, we, y'all, they); he / she take turns between verbs.
 - `verbs`: `{ v: "scrivere", en: ["write", "writes"] }`; `isc: true` for -ire verbs with -isc- (finire). The forms are not listed: `pack.js` builds them from the infinitive's ending (`ENDINGS`), adds -isc- for io / tu / lui / loro, an `h` for -care / -gare before i (cerchi), and writes one i for -iare (studi). Only regular verbs fit; the English base form must be unique (it is the prompt).
 - `notes`: `{ text, for: [tags] }`. Item tags: group (`are`, `ere`, `ire`, `isc`), person (`p:noi`), verb (`v:leggere`), spelling (`hard`, `iare`).
 
@@ -178,7 +184,7 @@ The tests check: every definite article in the data agrees with the rules in `pa
 ## Adding a trainer
 
 1. Create `trainers/<name>/` with `data.js` (sets a global with the data), `pack.js` and `index.html`. Copy the Pronomi files as a starting point.
-2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown in blue in parentheses after the title), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `homeHref: "../../index.html"`, `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `hint`, `notesFor`, `breakdownFor`, `waitForCheck`, `choices`. Export `{ pack }` via `module.exports` (used by the tools and tests) and call `Core.Trainer.start(pack(), document.getElementById("trainer"))` in the browser.
+2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown in blue in parentheses after the title), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `hint`, `notesFor`, `breakdownFor`, `waitForCheck`, `choices`, `homeHref` (default `"../../index.html"`). Shared helpers: `Core.Trainer.choice(legend, table, field)` and `Core.Trainer.tagFrom(table, field)` build a "Mixed / X only" filter and the tag from one table of categories (`{ key: { label, tag, cls } }`); `Core.Text.notesByTags(notes, item.tags)` picks the notes for tag-based notes (a pattern ending in `*` matches by prefix); `Core.Subjects` gives the subjects for conjugated phrases. Export `{ pack }` via `module.exports` (used by the tools and tests) and end the file with `Core.Trainer.mount(pack)` (starts the trainer in the browser, does nothing in Node).
 3. In `index.html`, load the scripts in the order given above and put the reference tables in `<section class="panes">` under `<main class="card" id="trainer">`.
 4. Add the trainer to `trainers.js` (same `storageKey`, `title` and `titleEn` as the pack).
 5. Add `tests/<name>.test.js` for its data, run `node tools/stamp.js`, then `node tests/run.js`.
@@ -193,9 +199,9 @@ python3 -m http.server 8000    # then open http://localhost:8000
 
 ## Tests
 
-`node tests/run.js` runs everything:
+`node tests/run.js` runs everything. The Node tests share their setup in `tests/load.js`: it loads the core in page order (without `config.js`, so every setting is on) and a trainer's data and pack (`trainer("pronomi")`), and collects data problems (`fail`) to report at the end (`done`).
 
-- `tests/core.test.js`: normalisation, optional words, letter diff, run selection, repeats, saved progress and points.
+- `tests/core.test.js`: site settings, normalisation, optional words, letter diff, notes by tags, run selection, repeats, saved progress and points, study-set and list modes, the pack helpers (filter, tag, mount) and the subjects.
 - `tests/pronomi.test.js`: pack logic and the data: every entry valid; unique ids and translations; underlined words replaced; l' only before a vowel; `swap` / `modal` / `loro` tags consistent with the phrase; answer formatting; every tag has a note and every entry gets one; every pronoun and combined family covered; the AGENTS.md examples accepted as written. Each data check is also tested against a deliberately broken entry.
 - `tests/preposizioni.test.js`: item building (prompts, glosses, ids, answers and alternatives, verb-form filter, tags, hints), notes, breakdown, and the data checks listed above.
 - `tests/articoli.test.js`: article rules (definite and indefinite), item building (prompts with "(alcuni)", ids, answers and the apostrophe, both filters, tags, hints, answer buttons), breakdown, notes, and the data checks listed above.
