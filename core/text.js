@@ -86,6 +86,8 @@
   //   { kind: "ok",      ch }  typed letter that is right
   //   { kind: "bad",     ch }  typed letter that is wrong or superfluous
   //   { kind: "missing", ch }  letter that should be there but was not typed
+  // `at` is the index in `target` of the letter an op stands for (none for
+  // superfluous letters).
   function align(typed, target) {
     var n = typed.length, m = target.length, i, j;
     var d = [];
@@ -105,13 +107,13 @@
     i = n; j = m;
     while (i > 0 || j > 0) {
       if (i > 0 && j > 0 && typed[i - 1] === target[j - 1] && d[i][j] === d[i - 1][j - 1]) {
-        ops.push({ kind: "ok", ch: typed[i - 1] }); i--; j--;
+        ops.push({ kind: "ok", ch: typed[i - 1], at: j - 1 }); i--; j--;
       } else if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + 1) {
-        ops.push({ kind: "bad", ch: typed[i - 1] }); i--; j--;
+        ops.push({ kind: "bad", ch: typed[i - 1], at: j - 1 }); i--; j--;
       } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) {
         ops.push({ kind: "bad", ch: typed[i - 1] }); i--;
       } else {
-        ops.push({ kind: "missing", ch: target[j - 1] }); j--;
+        ops.push({ kind: "missing", ch: target[j - 1], at: j - 1 }); j--;
       }
     }
     return { cost: d[n][m], ops: ops.reverse() };
@@ -124,14 +126,50 @@
 
   // Compare what the user typed with the closest accepted answer (so that
   // optional words or an optional subject pronoun are not counted against
-  // the user).
-  function diffAnswer(input, item) {
+  // the user). `wholeWords` (optional): words of the answer marked as a
+  // whole: when what was typed in place of one is wrong, all of it is "bad"
+  // (a wrong preposition is red, not just its wrong letters). Only the last
+  // occurrence of each word counts: "la mamma la prepara" (the pronoun is
+  // the second "la"), "dai dai Marco"... (the preposition after the verb).
+  function diffAnswer(input, item, wholeWords) {
     var typed = normalize(input), best = null;
     item.accepted.forEach(function (target) {
       var a = align(typed, target);
-      if (best === null || a.cost < best.cost) best = a;
+      if (best === null || a.cost < best.cost) best = { cost: a.cost, ops: a.ops, target: target };
     });
+    if (wholeWords && wholeWords.length) markWholeWords(best.ops, best.target, wholeWords);
     return best.ops;
+  }
+
+  // The spans [start, end) of the last occurrence in `target` of each of
+  // `words` (none for a word that is not there).
+  function wordSpans(target, words) {
+    var last = {}, re = /[a-zàáèéìíòóùú]+'?/g, m;
+    while ((m = re.exec(target)) !== null) {
+      if (words.indexOf(m[0]) !== -1) last[m[0]] = [m.index, m.index + m[0].length];
+    }
+    return Object.keys(last).map(function (w) { return last[w]; });
+  }
+
+  function markWholeWords(ops, target, words) {
+    var norm = words.map(normalize);
+    wordSpans(target, norm).forEach(function (span) {
+      var first = -1, last = -1, k;
+      ops.forEach(function (op, n) {
+        if (op.at !== undefined && op.at >= span[0] && op.at < span[1]) {
+          if (first === -1) first = n;
+          last = n;
+        }
+      });
+      if (first === -1) return;
+      // Superfluous letters stuck to the word belong to it ("dal" for "al").
+      var extra = function (op) { return op.at === undefined && op.ch !== " "; };
+      while (first > 0 && extra(ops[first - 1])) first--;
+      while (last < ops.length - 1 && extra(ops[last + 1])) last++;
+      var group = ops.slice(first, last + 1);
+      if (group.every(function (op) { return op.kind === "ok"; })) return;
+      for (k = first; k <= last; k++) if (ops[k].kind === "ok") ops[k].kind = "bad";
+    });
   }
 
   // A note tag pattern: exact, or a prefix when it ends in "*"

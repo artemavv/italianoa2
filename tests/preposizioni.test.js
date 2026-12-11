@@ -144,6 +144,28 @@ assert.ok(all.filter((p) => p.verb === "pensare" && p.it === "al futuro").every(
 for (const p of D.phrases.filter((x) => x.it.includes("'")))
   if (!notesOf(p.v, p.it).some((n) => /apostrophe|elide/.test(n))) fail(`no apostrophe note for "${p.v} ${p.it}"`);
 
+// ---- A wrong preposition is marked as a whole ----
+
+// marks(typed, item): the review as text, wrong letters in [ ], missing as _.
+const marks = (typed, item) => T.diffAnswer(typed, item, P.wholeWordsFor(item))
+  .map((o) => (o.kind === "ok" ? o.ch : o.kind === "bad" ? "[" + o.ch + "]" : "_")).join("");
+const alCinema = find("andare", "al cinema", "io");
+assert.deepStrictEqual(P.wholeWordsFor(alCinema), ["al"]);
+assert.deepStrictEqual(P.wholeWordsFor(find("parlare", "di lavoro")), ["di"]);
+assert.deepStrictEqual(P.wholeWordsFor(find("uscire", "dall'ufficio")), ["dall'"]);
+assert.strictEqual(marks("vado al cinema", alCinema), "vado al cinema");
+assert.strictEqual(marks("vado dal cinema", alCinema), "vado [d][a][l] cinema");      // one extra letter: all red
+assert.strictEqual(marks("vado alla cinema", alCinema), "vado [a][l][l][a] cinema");
+assert.strictEqual(marks("vado a il cinema", alCinema), "vado [a][ ][i][l] cinema");
+assert.strictEqual(marks("vado a cinema", alCinema), "vado [a]_ cinema");
+assert.strictEqual(marks("vado al cinma", alCinema), "vado al cin_ma");              // other words: letter by letter
+assert.strictEqual(marks("vad al cinema", alCinema), "vad_ al cinema");
+assert.strictEqual(marks("uscire dal'ufficio", find("uscire", "dall'ufficio")), "uscire [d][a]_[l][']ufficio");
+assert.strictEqual(marks("Tu vivi a centro", centro("tu")), "tu vivi _[a] centro");  // against the closest answer
+// "dai" is also a verb form (tu dai): only the phrase's prepositions count.
+assert.ok(P.wholeWordsFor(find("andare", "al cinema", "tu")).indexOf("dai") === -1);
+for (const it of all) if (!P.wholeWordsFor(it).length) fail(`no preposition found in "${it.answer}"`);
+
 // ---- Breakdown of articulated prepositions: "dei = di + i" ----
 
 const prep = (verb, it) => P.breakdownFor(find(verb, it)).map((x) => x.form + "=" + x.parts).join();

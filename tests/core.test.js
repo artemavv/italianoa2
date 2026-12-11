@@ -42,6 +42,16 @@ assert.strictEqual(count(kinds("lui va al cinma"), "missing"), 1);     // pronou
 assert.strictEqual(count(kinds("lui va al cinma"), "bad"), 0);
 assert.strictEqual(T.diffAnswer("a", { accepted: ["dà"] }).map((o) => o.kind + o.ch).join(), "missingd,bada");
 assert.deepStrictEqual(T.diffAnswer("gliela manda.", { accepted: ["gliela manda"] }).filter((o) => o.kind !== "ok"), []);
+// Whole words: a wrong one is all "bad"; right ones and other words are unchanged.
+const whole = (typed, words) => T.diffAnswer(typed, fake, words).map((o) => (o.kind === "ok" ? o.ch : o.kind === "bad" ? "[" + o.ch + "]" : "_")).join("");
+assert.strictEqual(whole("va dal cinema", ["al"]), "va [d][a][l] cinema");
+assert.strictEqual(whole("va al cinma", ["al"]), "va al cin_ma");
+assert.strictEqual(whole("va dal cinema", []), "va [d]al cinema");
+assert.strictEqual(whole("va dal cinema", null), "va [d]al cinema");
+assert.strictEqual(whole("lui va nel cinema", ["al"]), "lui va [n][e][l] cinema");
+// Only the last occurrence of a word is marked as a whole.
+const twice = (typed) => T.diffAnswer(typed, { accepted: ["la mamma la prepara"] }, ["la"]).map((o) => (o.kind === "bad" ? "[" + o.ch + "]" : o.ch)).join("");
+assert.strictEqual(twice("le mamma le prepara"), "l[e] mamma [l][e] prepara");
 
 assert.strictEqual(T.plural(1, "day"), "1 day");
 assert.strictEqual(T.plural(3, "day"), "3 days");

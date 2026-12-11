@@ -54,6 +54,15 @@
       return {
         $: $,
         vis: function (id) { var el = $(id); return !el.hidden && !el.closest("[hidden]"); },
+        // From the result screen back to the start screen. "Main page" is a
+        // link to the list of trainers (clicked for real once, at the end of
+        // Articoli); here the start screen is reached with "Try again" + Stop.
+        toStart: function () {
+          ok($("main-page").tagName === "A" && $("main-page").href === new URL("../index.html", location.href).href,
+            "result: 'Main page' links to the list of trainers (" + $("main-page").getAttribute("href") + ")");
+          $("restart").click();
+          $("stop").click();
+        },
         // Types into the answer field and fires "input", like the keyboard.
         type: function (text) {
           $("answer").value = text;
@@ -178,10 +187,20 @@
         ok($("show-translation").getAttribute("aria-pressed") === "true" && $("show-translation").title === "Hide translation", "quiz: translate button pressed, label 'Hide translation'");
         ok(!$("hint"), "quiz: no hint line");
 
-        type("glie la do");
+        // The right answer with a wrong pronoun: the pronoun is red as a whole, the rest green.
+        // (no word in common with the right one: "glie la" for "te li", "glie lo" for "ve la")
+        var wrongPronoun = ["glie la", "glie lo", "me ne"].filter(function (c) {
+          return c.split(" ").every(function (word) { return first.pronoun.split(" ").indexOf(word) === -1; });
+        })[0];
+        var withWrong = shortest(first).replace(first.pronoun, wrongPronoun);
+        type(withWrong);
         $("check").click();
         ok(vis("review") && !vis("answer"), "wrong: typed text replaced by the marked text");
         ok($("marked").querySelectorAll("span.bad, span.missing").length > 0 && $("marked").querySelectorAll("span.ok").length > 0, "wrong: letters marked right and wrong");
+        var spansText = function (cls) { return Array.prototype.filter.call($("marked").children, function (s) { return s.className === cls; }).map(function (s) { return s.textContent; }).join(""); };
+        var noSpace = function (t) { return t.replace(/ /g, ""); };   // a space between the pronoun's words may be right
+        ok(noSpace(spansText("bad")) === noSpace(wrongPronoun) && spansText("missing") === "" && noSpace(spansText("ok")) === noSpace(withWrong.replace(wrongPronoun, "")),
+          "wrong: the wrong pronoun is red as a whole ('" + withWrong + "' for '" + first.answer + "', red: '" + spansText("bad") + "')");
         ok($("correct-line").textContent.indexOf(first.answer) !== -1, "wrong: correct answer shown");
         ok($("progress").textContent === "1 / 5", "wrong: 2 repeats added (" + $("progress").textContent + ")");
         ok(vis("breakdown") && $("breakdown").textContent.indexOf(" = ") !== -1, "wrong: breakdown shown: " + $("breakdown").textContent);
@@ -211,6 +230,7 @@
             ok(vis("notes") && w.getComputedStyle($("notes")).paddingTop === "50px", "right: 50px above the notes");
             var noteBox = $("notes").querySelector(".note").getBoundingClientRect(), cardIn = d.querySelector(".card"), cardRect = cardIn.getBoundingClientRect();
             ok(Math.abs(noteBox.left - (cardRect.left + cardIn.clientLeft)) < 1 && Math.abs(noteBox.width - cardIn.clientWidth) < 1, "right: notes as wide as the card, over its padding");
+            ok(w.getComputedStyle($("notes").querySelector("p.note")).backgroundColor === "rgb(251, 245, 234)", "right: notes on #fbf5ea");
             var mk = $("correct-mark").getBoundingClientRect(), tb = d.querySelector(".topbar").getBoundingClientRect();
             ok(vis("correct-mark") && Math.abs((mk.left + mk.right) / 2 - (tb.left + tb.right) / 2) <= 1 && mk.top >= tb.top && mk.bottom <= tb.bottom, "right: big green check in the middle of the top row");
             ok(!$("feedback").offsetWidth || w.getComputedStyle($("feedback")).position === "absolute", "right: 'Corretto!' only for screen readers (" + $("feedback").textContent + ")");
@@ -230,7 +250,7 @@
         ok(saved && saved.points[today] === 4, "saved: 4 points today");
         ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1 && saved.items[first.id].due !== null, "saved: mistake and postponement");
 
-        $("main-page").click();
+        h.toStart();
         ok(vis("screen-start") && $("today-points").textContent === "4", "main page: today's points");
         ok($("n-postponed").textContent === "(1)", "main page: 1 postponed");
         d.querySelector('input[name="set"][value="postponed"]').click();
@@ -314,9 +334,13 @@
           ok(!gloss.hidden && gloss.textContent.indexOf("→") !== -1, "prep quiz: gloss on click: " + gloss.textContent);
         }
 
-        type("andare");
+        // A wrong preposition (the right one replaced by "per" / "con"): all its letters red.
+        var rightPrep = w.Preposizioni.wholeWordsFor(first)[0], wrongPrep = rightPrep === "per" ? "con" : "per";
+        type(first.answer.replace(new RegExp("(^| )" + rightPrep + "( |$)"), "$1" + wrongPrep + "$2"));
         $("check").click();
         ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "prep wrong: correct answer shown");
+        var redText = Array.prototype.filter.call($("marked").children, function (s) { return s.className === "bad"; }).map(function (s) { return s.textContent; }).join("");
+        ok(redText.trim() === wrongPrep, "prep wrong: the wrong preposition is red as a whole (red: '" + redText + "', typed instead of '" + rightPrep + "')");
         ok($("progress").textContent === "1 / 4", "prep wrong: 2 repeats added (" + $("progress").textContent + ")");
         ok(vis("notes"), "prep wrong: notes shown");
         ok(vis("breakdown") === (w.Preposizioni.breakdownFor(first).length > 0), "prep wrong: breakdown when articulated");
@@ -392,7 +416,7 @@
         ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1, "conj saved: mistake recorded under " + first.id);
 
         // Unticked, a correct answer is accepted at once; the choice is saved.
-        $("main-page").click();
+        h.toStart();
         $("wait-check").click();
         saved = JSON.parse(w.localStorage.getItem(CONJ_KEY));
         ok(!$("wait-check").checked && saved.settings && saved.settings.waitForCheck === false, "conj option: unticked and saved");
@@ -456,7 +480,7 @@
         ok(saved && saved.items[first.id] && saved.items[first.id].fail === 1, "art saved: mistake recorded under " + first.id);
 
         // Indefinite: the buttons are the indefinite articles.
-        $("main-page").click();
+        h.toStart();
         d.querySelector('input[name="filter"][value="ind"]').click();
         d.querySelector('input[name="filter2"][value="sg"]').click();
         h.count(1);
@@ -469,7 +493,7 @@
         $("next").click();
 
         // Unticked: type the answer (accepted at once); the choice is saved.
-        $("main-page").click();
+        h.toStart();
         $("use-choices").click();
         saved = JSON.parse(w.localStorage.getItem(ART_KEY));
         ok(!$("use-choices").checked && saved.settings && saved.settings.useChoices === false, "art option: unticked and saved");
@@ -483,7 +507,19 @@
         ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "art layout: no horizontal scroll at 390px");
       } catch (e) { return finish(e); }
 
-      // Landing page: today's points of each trainer and in total.
+      // "Main page" on the result screen opens the list of trainers.
+      var frame = w.frameElement;
+      frame.onload = function () {
+        var where = frame.contentWindow.location.pathname;
+        ok(/\/index\.html$/.test(where) && where.indexOf("/trainers/") === -1 && frame.contentDocument.querySelectorAll(".trainer-link").length === 4,
+          "result: 'Main page' opened the list of trainers (" + where + ")");
+        landing();
+      };
+      $("main-page").click();
+    }
+
+    // Landing page: today's points of each trainer and in total.
+    function landing() {
       load("../index.html", function (w2, d2) {
         try {
           var links = d2.querySelectorAll(".trainer-link");

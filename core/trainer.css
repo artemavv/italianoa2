@@ -23,7 +23,8 @@
   --purple-text: #5a2d9c;
   --gray-bg: #e6e8ec;
   --gray-hover: #d5d9e0;
-  --card-pad: 24px;   /* padding of main.card; the notes reach past it */
+  --card-pad: 24px;
+  --note-bg: #fbf5ea;   /* background of the notes after an answer */   /* padding of main.card; the notes reach past it */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,6 +46,7 @@
     --purple-text: #d3bcff;
     --gray-bg: #2e343e;
     --gray-hover: #3b4350;
+    --note-bg: #2b261d;
     --ok-bg: #173a24;
     --ok-border: #43b868;
     --bad-bg: #432020;
@@ -198,7 +200,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; background: v
 .field > .range-ends { display: flex; justify-content: space-between; margin: 0; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
 /* UI 2.0: square corners everywhere, also where browsers round form controls by default. */
 button, input, select, textarea { border-radius: 0; }
-input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input:focus-visible, button:focus-visible, a.button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 input.correct { background: var(--ok-bg); border-color: var(--ok-border); }
 input.wrong   { background: var(--bad-bg); border-color: var(--bad-border); }
@@ -210,13 +212,15 @@ button {
   border: 0;
   cursor: pointer;
 }
+/* A link that looks like a button ("Main page"). */
+a.button { display: inline-block; padding: 10px 20px; font-weight: 600; text-decoration: none; }
 button.primary { background: var(--accent); color: var(--accent-text); }
-button.secondary {
+button.secondary, a.button.secondary {
   color: var(--text);
   background: var(--card);
   border: 1px solid var(--border);
 }
-button.secondary:hover:not(:disabled) { border-color: var(--accent); }
+button.secondary:hover:not(:disabled), a.button.secondary:hover { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
 
 .today { margin: 0 0 6px; font-size: 1.1rem; }
@@ -234,7 +238,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   margin: 8px 0 0;
   padding: 10px var(--card-pad) 10px calc(var(--card-pad) - 4px);
   font-size: 0.92rem;
-  background: var(--bg);
+  background: var(--note-bg);
   border-left: 4px solid var(--accent);
 }
 .note-label { color: var(--accent); font-weight: 700; }

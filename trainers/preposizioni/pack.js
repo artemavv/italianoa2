@@ -68,6 +68,8 @@
       accepted: accepted,
       verb: entry.v,
       it: entry.it,
+      // The Italian phrases of every accepted answer (for wholeWordsFor).
+      phrases: [entry.it].concat((entry.alt || []).map(function (a) { return a.it || entry.it; })),
       form: subject === null ? "infinitive" : "present"
     };
   }
@@ -109,8 +111,22 @@
     ARTICULATED[prep].forEach(function (form, i) { BREAKDOWN[form] = prep + " + " + ARTICLES[i]; });
   });
 
+  // The prepositions, simple and articulated: a wrong one is marked red as a
+  // whole after the answer, not letter by letter.
+  var PREPOSITIONS = ["a", "di", "da", "in", "con", "su", "per", "tra", "fra"].concat(Object.keys(BREAKDOWN));
+
   function words(it) {
     return it.toLowerCase().match(/[a-zàèéìòù]+'?/g) || [];
+  }
+
+  // The prepositions in the item's Italian phrase(s), marked as a whole after
+  // a wrong answer (only their last occurrence: "dai" is also a verb form).
+  function wholeWordsFor(item) {
+    var found = [];
+    (item.phrases || [item.it]).forEach(function (it) {
+      words(it).forEach(function (w) { if (PREPOSITIONS.indexOf(w) !== -1 && found.indexOf(w) === -1) found.push(w); });
+    });
+    return found;
   }
 
   // Articulated prepositions in the item's Italian phrase, in order:
@@ -145,7 +161,8 @@
       filter: Trainer.choice("Verb form", FORMS, "form"),
       tagFor: Trainer.tagFrom(FORMS, "form"),
       notesFor: function (item) { return notesFor(item, data); },
-      breakdownFor: breakdownFor
+      breakdownFor: breakdownFor,
+      wholeWordsFor: wholeWordsFor
     };
   }
 
@@ -157,6 +174,7 @@
     buildItems: buildItems,
     notesFor: notesFor,
     breakdownFor: breakdownFor,
+    wholeWordsFor: wholeWordsFor,
     words: words,
     pack: pack
   };

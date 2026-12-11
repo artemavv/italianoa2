@@ -60,6 +60,33 @@ assert.strictEqual(bd("l'"), "l' = lo / la before a vowel");
 assert.strictEqual(bd("lo"), "");
 assert.strictEqual(Object.keys(P.COMBINED).length, 25);
 
+// ---- A wrong pronoun is marked as a whole ----
+
+const marks = (typed, it) => T.diffAnswer(typed, it, P.wholeWordsFor(it))
+  .map((o) => (o.kind === "ok" ? o.ch : o.kind === "bad" ? "[" + o.ch + "]" : "_")).join("");
+const mk = (e) => Trainer.prepareItem(P.makeItem(Object.assign({ en: "x" }, e)));
+const pane = mk({ cat: "direct", it: "Compri [il pane]?", a: "lo compro", p: "lo" });
+assert.deepStrictEqual(P.wholeWordsFor(pane), ["lo"]);
+assert.strictEqual(marks("lo compro", pane), "lo compro");
+assert.strictEqual(marks("la compro", pane), "[l][a] compro");          // one wrong letter: all red
+assert.strictEqual(marks("lo compra", pane), "lo compr[a]");            // the verb: letter by letter
+const penna = mk({ cat: "combined", it: "Dai [la penna] [a Luca]?", a: "gliela do", p: "gliela" });
+assert.strictEqual(marks("gliele do", penna), "[g][l][i][e][l][e] do");
+assert.strictEqual(marks("gli la do", penna), "[g][l][i][ ][l][a] do");
+const libro = mk({ cat: "combined", it: "[Mi] dai [il libro]?", a: "te lo do", p: "te lo", tags: ["swap"] });
+assert.deepStrictEqual(P.wholeWordsFor(libro), ["te", "lo"]);
+assert.strictEqual(marks("me lo do", libro), "[m][e] lo do");           // each word on its own
+const ascolta = mk({ cat: "direct", it: "Ascolti [il professore]?", a: "l'ascolto", p: "l'" });
+assert.strictEqual(marks("lo ascolto", ascolta), "[l][o][ ]ascolto");
+// Only the pronoun counts, not the same word as an article before it.
+const torta = mk({ cat: "direct", it: "La mamma prepara [la torta].", a: "la prepara", p: "la", s: ["lei", "la mamma"] });
+assert.strictEqual(marks("la mamma le prepara", torta), "la mamma [l][e] prepara");
+assert.strictEqual(marks("le mamma la prepara", torta), "l[e] mamma la prepara");
+for (const e of D.entries || D.phrases || []) { /* every entry's pronoun is found in its answer: */
+  const it = mk(e);
+  if (!P.wholeWordsFor(it).every((w) => T.normalize(it.answer).split(/(?<=')|\s+/).includes(w))) fail(`pronoun "${e.p}" not found as words in "${e.a}"`);
+}
+
 // ---- validate() catches bad entries ----
 
 const good = { cat: "combined", it: "Dai [la penna] [a Luca]?", en: "x", a: "gliela do", p: "gliela" };

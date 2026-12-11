@@ -29,6 +29,11 @@
 //                      shown after the answer, each labelled "Note:"
 //   breakdownFor(item) optional [{ form, parts }], shown after the answer as
 //                      "form = parts" (e.g. "gliela = gli + la")
+//   wholeWordsFor(item) optional list of words (e.g. the prepositions, the
+//                      pronouns) that are marked as a whole after a wrong
+//                      answer: when the typed word in their place is wrong,
+//                      all its letters are red, not only the wrong ones (the
+//                      last occurrence of each word in the answer counts)
 //   placeholder        optional placeholder of the answer field
 //   waitForCheck       optional; when set (true / false), the start screen
 //                      offers the option "Accept the answer only after Enter
@@ -85,7 +90,7 @@
     // "Translate": a character and an A.
     translate: '<path d="M3 5h10"/><path d="M8 3v2"/><path d="M5 9c1.5 3 4 5 6 6"/><path d="M11 5c-1 4-3.5 8-7 10"/>' +
       '<path d="M13 21l4.5-10 4.5 10"/><path d="M14.5 18h6"/>',
-    save:   '<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><path d="M7 20v-7h10v7"/>',
+    learned: '<path d="M4 4h16v16H4z"/><path d="M8 12l3 3 5-6"/>',   // ticked checkbox
     check:  '<path d="M4 12.5l5 5L20 6.5"/>'
   };
   function icon(name) {
@@ -207,7 +212,7 @@
           '<div class="buttons answer-buttons">' +
             '<button id="check" type="submit" class="primary">Check</button>' +
             '<button id="next" type="button" class="primary" hidden>Next</button>' +
-            iconButton("button", "learned", "Learned (E)", "save", ' type="button" hidden') +
+            iconButton("button", "learned", "Learned (E)", "learned", ' type="button" hidden') +
           '</div>' +
         '</form>' +
         '<p id="feedback" class="feedback" role="status" aria-live="polite"></p>' +
@@ -253,7 +258,9 @@
         '<p class="overview" id="score-overall"></p>' +
         '<div class="buttons">' +
           '<button id="restart" type="button" class="primary">Try again</button>' +
-          '<button id="main-page" type="button" class="secondary">Main page</button>' +
+          // "Main page": the list of trainers (the start screen when there is none).
+          (home ? '<a id="main-page" class="button secondary" href="' + esc(home) + '">Main page</a>'
+                : '<button id="main-page" type="button" class="secondary">Main page</button>') +
         '</div>' +
       '</section>';
   }
@@ -605,7 +612,7 @@
     function renderReview(typed, p) {
       els.marked.textContent = "";
       var shown = [];
-      Text.diffAnswer(typed, p).forEach(function (op) {
+      Text.diffAnswer(typed, p, pack.wholeWordsFor ? pack.wholeWordsFor(p) : null).forEach(function (op) {
         var span = document.createElement("span");
         span.className = op.kind;
         span.textContent = op.kind === "missing" ? "_" : op.ch;
@@ -810,7 +817,7 @@
       if (els.startForm.elements.set.value !== setBefore || !startQuiz()) goToMainPage();
     });
 
-    els.mainPage.addEventListener("click", function () { goToMainPage(); });
+    if (els.mainPage.tagName === "BUTTON") els.mainPage.addEventListener("click", function () { goToMainPage(); });
 
     // ---- Full list of items ----
 

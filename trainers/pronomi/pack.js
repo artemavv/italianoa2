@@ -116,6 +116,14 @@
     return [];
   }
 
+  // The words of the pronoun ("la", "l'", "te lo", "gliela"), marked as a
+  // whole after a wrong answer: a wrong pronoun is red, not only its wrong
+  // letters. (Only the last "la" counts in "la mamma la prepara"; a pronoun
+  // attached to the verb, "comprarla", stays letter by letter.)
+  function wholeWordsFor(item) {
+    return item.pronoun.toLowerCase().match(/[a-zàáèéìíòóùú]+'?/g) || [];
+  }
+
   var HOW_TO =
     "<ul>" +
       "<li>Read the Italian sentence and replace the <u>underlined</u> words with a pronoun: <em>Compri <u>il pane</u>?</em> → <em>lo compro</em>.</li>" +
@@ -138,7 +146,8 @@
       filter: Trainer.choice("Pronouns", CATEGORIES, "category"),
       tagFor: Trainer.tagFrom(CATEGORIES, "category"),
       notesFor: function (item) { return notesFor(item, data); },
-      breakdownFor: breakdownFor
+      breakdownFor: breakdownFor,
+      wholeWordsFor: wholeWordsFor
     };
   }
 
@@ -154,6 +163,7 @@
     validate: validate,
     notesFor: notesFor,
     breakdownFor: breakdownFor,
+    wholeWordsFor: wholeWordsFor,
     pack: pack
   };
 
