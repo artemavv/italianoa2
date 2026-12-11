@@ -122,7 +122,7 @@
       "<li>Write only the verb, in the present tense, for the subject shown: <em>You write</em> → <em>scrivi</em>.</li>" +
       Subjects.HOW_TO +
       "<li>Click the English verb to see its Italian infinitive.</li>" +
-      "<li>By default your answer is checked only when you press <em>Enter</em> or <em>Check</em>, so you can't find the ending by trying letters until the field turns green. Untick <em>Accept the answer only after Enter or “Check”</em> below to have a correct answer accepted as soon as it is typed.</li>" +
+      "<li>By default your answer is checked only when you press <em>Enter</em> or <em>Check</em>, so you can't find the ending by trying letters until the field turns green. Untick <em>Accept the answer only after Enter or “Check”</em> on the start screen to have a correct answer accepted as soon as it is typed.</li>" +
       "<li>All the verbs are regular. Some <em>-ire</em> verbs add <em>-isc-</em> (<em>finisco</em>), and <em>-care</em> / <em>-gare</em> / <em>-iare</em> verbs adjust their spelling (<em>cerchi</em>, <em>studi</em>): the notes after each answer explain it.</li>" +
     "</ul>";
 
@@ -139,7 +139,6 @@
       waitForCheck: true,
       filter: Trainer.choice("Verb group", GROUPS, "conj"),
       tagFor: Trainer.tagFrom(GROUPS, "conj"),
-      hint: function () { return "Conjugate the verb in the present tense. The subject pronoun is not required."; },
       notesFor: function (item) { return notesFor(item, data); },
       breakdownFor: breakdownFor
     };

@@ -60,6 +60,13 @@
           $("answer").dispatchEvent(new w.Event("input", { bubbles: true }));
         },
         key: function (k) { d.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true })); },
+        // Chooses the number of phrases. The slider starts at 5; the tests
+        // lower its minimum on their copy of the page to keep runs short.
+        count: function (n) {
+          $("count").min = String(Math.min(n, Number($("count").min)));
+          $("count").value = String(n);
+          $("count").dispatchEvent(new w.Event("input", { bubbles: true }));
+        },
         // The prompt as text, without the glosses revealed after nouns and verbs.
         prompt: function () {
           return Array.prototype.filter.call($("phrase").childNodes, function (n) {
@@ -99,11 +106,39 @@
 
         var en = d.querySelector("h1 .title-en");
         ok(en && en.textContent === "(Pronouns)" && w.getComputedStyle(en).color !== w.getComputedStyle(d.querySelector("h1")).color, "title: English name in its own colour");
-        ok(d.querySelector(".home a") && d.querySelector(".home a").getAttribute("href") === "../../index.html", "title: link back to the main page (default homeHref)");
-        // Start screen: "How to answer" is collapsed until opened.
-        ok(!$("how-to").open, "start: 'How to answer' collapsed by default");
-        $("how-to").querySelector("summary").click();
-        ok($("how-to").open && $("how-to").querySelector("li").offsetHeight > 0, "start: 'How to answer' opens on click");
+        ok($("home") && $("home").getAttribute("href") === "../../index.html" && $("home").getAttribute("aria-label") === "All trainers", "top bar: square button back to the main page (default homeHref)");
+        var corner = function (id) { var r = $(id).getBoundingClientRect(), c = d.querySelector(".card").getBoundingClientRect(); return { left: r.left - c.left, right: c.right - r.right, top: r.top - c.top, w: r.width, h: r.height }; };
+        // The top bar keeps the card's side padding: its buttons line up with the content.
+        var content = $("start-form").getBoundingClientRect(), homeBox = $("home").getBoundingClientRect(), resetBox = $("reset").getBoundingClientRect();
+        ok(Math.abs(homeBox.left - content.left) < 1 && corner("home").top < 20 && corner("home").w === corner("home").h, "top bar: back button square, top left, in line with the content");
+        ok(Math.abs(resetBox.right - content.right) < 1 && corner("reset").top < 20 && corner("show-list").w === corner("show-list").h, "top bar: list and reset buttons square, top right, in line with the content");
+        ok($("show-list").getAttribute("aria-label") === "See all phrases" && $("reset").title === "Reset progress" && $("reset").querySelector("svg"), "top bar: icon buttons named for screen readers and tooltips");
+        ok(w.getComputedStyle($("home")).backgroundColor === w.getComputedStyle($("reset")).backgroundColor, "top bar: same gray background");
+        // "How to answer": the "?" button opens a popup, "Close" closes it.
+        var sb = $("start").getBoundingClientRect(), fb = $("start-form").getBoundingClientRect();
+        // Number of phrases: a slider from 5 to 25, default 7, value shown.
+        ok($("count").type === "range" && $("count").min === "5" && $("count").max === "25" && $("count").value === "7" && $("count-value").textContent === "7", "start: slider 5-25, default 7");
+        $("count").value = "30";
+        $("count").dispatchEvent(new w.Event("input", { bubbles: true }));
+        ok($("count").value === "25" && $("count-value").textContent === "25" && $("count-note").textContent === "", "start: slider stops at 25, value shown");
+        $("count").value = "7";
+        $("count").dispatchEvent(new w.Event("input", { bubbles: true }));
+        ok(Math.abs((sb.left - fb.left) - (fb.right - sb.right)) <= 1, "start: Start button centred");
+        var above = sb.top - $("start").parentNode.previousElementSibling.getBoundingClientRect().bottom;
+        var below = $("overview").getBoundingClientRect().top - sb.bottom;
+        ok(Math.round(above) === 100 && Math.round(below) === 100, "start: 100px above and below the Start button (" + above + ", " + below + ")");
+        ok(/^Learned 0 of/.test($("overview").textContent), "start: overall progress under the Start button");
+        ok(w.getComputedStyle($("start")).padding === "11.5px 23px", "start: Start button 15% more padding (" + w.getComputedStyle($("start")).padding + ")");
+        ok(!$("how-to").open && vis("how-to-open") && $("how-to-open").textContent === "?", "how-to: '?' button, popup closed");
+        ok(w.getComputedStyle($("how-to-open")).backgroundColor === "rgb(196, 237, 191)", "how-to: '?' button green (#c4edbf)");
+        var tools = Array.prototype.map.call(d.querySelectorAll(".topbar .icon-button"), function (b) { return b.id; }).join(" ");
+        ok(tools === "home how-to-open show-list reset stop", "how-to: '?' left of the list and reset buttons (" + tools + ")");
+        $("how-to-open").click();
+        ok($("how-to").open && $("how-to").matches(":modal") && $("how-to").querySelector("li").offsetHeight > 0, "how-to: popup opens with the text");
+        var closeBox = $("how-to-close").getBoundingClientRect(), lastLi = $("how-to").querySelector("li:last-child").getBoundingClientRect();
+        ok(closeBox.top >= lastLi.bottom && d.activeElement === $("how-to-close"), "how-to: Close button under the text, focused");
+        $("how-to-close").click();
+        ok(!$("how-to").open && d.activeElement === $("how-to-open"), "how-to: Close closes it, focus back on '?'");
         ok($("n-all").textContent === "(" + items.length + ")", "start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelector('input[value="due"]').disabled, "start: empty 'due' set is disabled");
         ok(d.querySelectorAll(".pane").length === 4, "start: 4 reference panes");
@@ -114,17 +149,34 @@
         });
 
         // A combined-only run of 3: wrong answer first, then right ones.
-        $("count").value = "3";
+        h.count(3);
         $("start").click();
         ok(vis("screen-quiz") && $("progress").textContent === "1 / 3", "quiz: run of 3 started");
+        ok(!vis("start-tools") && vis("home") && vis("how-to-open"), "top bar: list and reset hidden during a run, back and '?' stay");
+        // During a run: no title; Stop (red X) right of "?"; translate button at the right border.
+        ok(!vis("title"), "quiz: trainer title hidden");
+        ok(w.getComputedStyle(d.body).paddingLeft === "0px" && w.innerWidth <= 600, "phone width: no body padding (" + w.getComputedStyle(d.body).padding + ")");
+        ok(d.querySelector(".card").getBoundingClientRect().top === 0 && d.querySelector(".card").getBoundingClientRect().left === 0, "phone width: the card starts at the top left corner of the screen");
+        var metaGap = $("phrase").parentNode.getBoundingClientRect().top - d.querySelector(".meta").getBoundingClientRect().bottom;
+        ok(Math.round(metaGap) === 50, "quiz: 50px under the counter / tag row (" + metaGap + ")");
+        ok(w.getComputedStyle($("answer-form")).marginTop === "60px", "quiz: 60px above the answer");
+        $("answer").focus();
+        ok(w.getComputedStyle($("answer")).outlineWidth === "1px", "quiz: 1px focus outline on the answer field (" + w.getComputedStyle($("answer")).outlineWidth + ")");
+        var right = Array.prototype.filter.call(d.querySelectorAll(".topbar-right .icon-button"), function (b) { return !b.closest("[hidden]") && !b.hidden; }).map(function (b) { return b.id; }).join(" ");
+        ok(right === "how-to-open stop", "quiz: Stop right of '?' (" + right + ")");
+        ok($("stop").querySelector("svg") && w.getComputedStyle($("stop")).backgroundColor === "rgb(217, 63, 63)", "quiz: Stop is a red X button");
+        var cardBox = d.querySelector(".card").getBoundingClientRect(), trBox = $("show-translation").getBoundingClientRect();
+        ok(vis("show-translation") && trBox.width === trBox.height && cardBox.right - trBox.right <= 25 && $("show-translation").querySelector("svg"), "quiz: square translate button at the right border");
+        ok(!vis("correct-mark") && !vis("learned"), "quiz: no check mark or Learned before answering");
         var first = itemNow();
         ok(first.category === "combined", "quiz: filter respected");
         ok($("tag").textContent === "pronomi combinati", "quiz: tag " + $("tag").textContent);
         ok($("phrase").querySelectorAll("u.target").length === 2, "quiz: two underlined parts");
-        ok($("translation").hidden, "quiz: translation hidden at first");
+        ok($("translation").hidden && $("show-translation").getAttribute("aria-label") === "Show translation", "quiz: translation hidden at first");
         $("show-translation").click();
         ok(!$("translation").hidden && $("translation").textContent === first.translation, "quiz: translation on click");
-        ok($("hint").textContent.indexOf("pronouns") !== -1, "quiz: hint shown");
+        ok($("show-translation").getAttribute("aria-pressed") === "true" && $("show-translation").title === "Hide translation", "quiz: translate button pressed, label 'Hide translation'");
+        ok(!$("hint"), "quiz: no hint line");
 
         type("glie la do");
         $("check").click();
@@ -135,6 +187,10 @@
         ok(vis("breakdown") && $("breakdown").textContent.indexOf(" = ") !== -1, "wrong: breakdown shown: " + $("breakdown").textContent);
         ok(vis("notes") && $("notes").querySelectorAll(".note").length >= 1, "wrong: notes shown");
         ok(vis("mark"), "wrong: Learned / postpone offered");
+        $("how-to-open").click();
+        key("e");
+        ok($("progress").textContent === "1 / 5" && $("how-to").open, "how-to: hotkeys do nothing while the popup is open");
+        $("how-to-close").click();
         key("1");   // postpone 1 day, go on
 
         var answered = 1, guard = 0;
@@ -149,6 +205,18 @@
           type(answer);
           ok($("answer").className === "correct", "right: accepted at once: " + answer);
           ok(vis("next") && vis("mark"), "right: Next and marks shown");
+          if (answered === 1) {
+            var nb = $("next").getBoundingClientRect(), lb = $("learned").getBoundingClientRect(), cb = d.querySelector(".card").getBoundingClientRect();
+            ok(vis("learned") && Math.abs((nb.top + nb.bottom) / 2 - (lb.top + lb.bottom) / 2) <= 1 && cb.right - lb.right <= 25 && lb.width === lb.height && Math.abs(lb.height - nb.height) < 0.5, "right: Learned (floppy) in the Next row, at the right border, as tall as Next (" + lb.height + " / " + nb.height + ")");
+            ok(vis("notes") && w.getComputedStyle($("notes")).paddingTop === "50px", "right: 50px above the notes");
+            var noteBox = $("notes").querySelector(".note").getBoundingClientRect(), cardIn = d.querySelector(".card"), cardRect = cardIn.getBoundingClientRect();
+            ok(Math.abs(noteBox.left - (cardRect.left + cardIn.clientLeft)) < 1 && Math.abs(noteBox.width - cardIn.clientWidth) < 1, "right: notes as wide as the card, over its padding");
+            var mk = $("correct-mark").getBoundingClientRect(), tb = d.querySelector(".topbar").getBoundingClientRect();
+            ok(vis("correct-mark") && Math.abs((mk.left + mk.right) / 2 - (tb.left + tb.right) / 2) <= 1 && mk.top >= tb.top && mk.bottom <= tb.bottom, "right: big green check in the middle of the top row");
+            ok(!$("feedback").offsetWidth || w.getComputedStyle($("feedback")).position === "absolute", "right: 'Corretto!' only for screen readers (" + $("feedback").textContent + ")");
+            var ab = $("next").parentNode;
+            ok(w.getComputedStyle(ab).marginTop === "50px", "right: 50px above Check / Next");
+          }
           answered++;
           if (answered === 3) key("Enter"); else $("next").click();
         }
@@ -165,6 +233,10 @@
         $("main-page").click();
         ok(vis("screen-start") && $("today-points").textContent === "4", "main page: today's points");
         ok($("n-postponed").textContent === "(1)", "main page: 1 postponed");
+        d.querySelector('input[name="set"][value="postponed"]').click();
+        ok($("count-note").textContent === "(only 1 left)", "start: slider notes when the set has fewer phrases (" + $("count-note").textContent + ")");
+        d.querySelector('input[name="set"][value="all"]').click();
+        ok($("count-note").textContent === "", "start: no note when enough phrases");
 
         // List of phrases: filter and search (also in translations).
         $("show-list").click();
@@ -180,7 +252,7 @@
 
         // Learned cancels the repeats; Stop goes back at once.
         d.querySelector('input[name="filter"][value="mixed"]').click();
-        $("count").value = "2";
+        h.count(2);
         $("start").click();
         var learned = itemNow();
         type("xyz");
@@ -222,13 +294,13 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "prep start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 2, "prep start: 2 reference panes");
-        ok(!$("how-to").open, "prep start: 'How to answer' collapsed by default");
+        ok(!$("how-to").open && vis("how-to-open"), "prep start: 'How to answer' behind the '?' button");
         ok(d.querySelector("h1").textContent === "Preposizioni (Prepositions)", "prep title: " + d.querySelector("h1").textContent);
         d.querySelector('input[name="filter"][value="infinitive"]').click();
         var inf = items.filter(function (i) { return i.form === "infinitive"; });
         ok($("n-all").textContent === "(" + inf.length + ")", "prep filter infinitive: " + $("n-all").textContent);
 
-        $("count").value = "2";
+        h.count(2);
         $("start").click();
         var first = itemNow();
         ok(first && first.form === "infinitive", "prep quiz: infinitive phrase shown");
@@ -278,14 +350,14 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "conj start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "conj start: 3 reference panes");
-        ok(!$("how-to").open, "conj start: 'How to answer' collapsed by default");
+        ok(!$("how-to").open && vis("how-to-open"), "conj start: 'How to answer' behind the '?' button");
         ok(d.querySelector("h1").textContent === "Coniugazione (Presente Regolare) (Regular Present Tense)", "conj title: " + d.querySelector("h1").textContent);
         ok($("wait-check") && $("wait-check").checked, "conj start: 'only after Enter or Check' ticked by default");
         d.querySelector('input[name="filter"][value="ire"]').click();
         var ire = items.filter(function (i) { return i.conj === "ire"; });
         ok($("n-all").textContent === "(" + ire.length + ")", "conj filter -ire: " + $("n-all").textContent);
 
-        $("count").value = "2";
+        h.count(2);
         $("start").click();
         var first = itemNow();
         ok(first && first.conj === "ire", "conj quiz: -ire verb shown: " + (first && first.prompt));
@@ -324,7 +396,7 @@
         $("wait-check").click();
         saved = JSON.parse(w.localStorage.getItem(CONJ_KEY));
         ok(!$("wait-check").checked && saved.settings && saved.settings.waitForCheck === false, "conj option: unticked and saved");
-        $("count").value = "1";
+        h.count(1);
         $("start").click();
         type(itemNow().answer);
         ok($("answer").className === "correct" && vis("next"), "conj option off: accepted at once");
@@ -353,7 +425,7 @@
         d.querySelector('input[name="filter"][value="def"]').click();
         ok($("n-all").textContent === "(" + items.length / 4 + ")", "art filters definite + plural: " + $("n-all").textContent);
 
-        $("count").value = "2";
+        h.count(2);
         $("start").click();
         var first = itemNow();
         ok(first && first.kind === "def" && first.number === "pl" && $("tag").textContent === "determinativo · plurale", "art quiz: definite plural shown: " + $("phrase").textContent);
@@ -387,7 +459,7 @@
         $("main-page").click();
         d.querySelector('input[name="filter"][value="ind"]').click();
         d.querySelector('input[name="filter2"][value="sg"]').click();
-        $("count").value = "1";
+        h.count(1);
         $("start").click();
         var ind = itemNow();
         ok(ind && ind.kind === "ind" && /^indeterminativo · singolare$/.test($("tag").textContent), "art indefinite: shown " + $("phrase").textContent);
@@ -401,7 +473,7 @@
         $("use-choices").click();
         saved = JSON.parse(w.localStorage.getItem(ART_KEY));
         ok(!$("use-choices").checked && saved.settings && saved.settings.useChoices === false, "art option: unticked and saved");
-        $("count").value = "1";
+        h.count(1);
         $("start").click();
         ok(!vis("choices") && vis("answer") && vis("accents"), "art option off: text field, no buttons");
         type(itemNow().answer);
@@ -448,7 +520,7 @@
           ok($("use-choices"), "exercise settings off: the answer-buttons option stays");
           ok($("n-all").textContent === "(" + w.Articoli.pack().items.filter(function (i) { return !(before.items[i.id] || {}).learned; }).length + ")", "exercise settings off: every non-learned phrase counted (" + $("n-all").textContent + ")");
           ok(!d.querySelector('#list-filter option[value="postponed"]') && !d.querySelector('#list-filter option[value="due"]'), "postpone off: list cannot filter postponed / due");
-          $("count").value = "1";
+          h.count(1);
           $("start").click();
           var item = h.itemNow(w.Articoli.pack().items);
           if (!$("choices").hidden) d.querySelector('#choices button[data-option="' + item.article + '"]').click();
@@ -457,8 +529,7 @@
           var after = JSON.parse(w.localStorage.getItem(ART_KEY));
           ok(after.points[today(w)] === before.points[today(w)], "points off: no point counted (" + after.points[today(w)] + ")");
           ok(after.items[item.id].ok === ((before.items[item.id] || {}).ok || 0) + 1, "points off: the answer still counts in the statistics");
-          var marks = Array.prototype.map.call(d.querySelectorAll("#mark button"), function (b) { return b.textContent; });
-          ok(marks.length === 1 && /^Learned/.test(marks[0]), "postpone off: only the Learned button (" + marks.join(", ") + ")");
+          ok(d.querySelectorAll("#mark button").length === 0 && !$("learned").hidden, "postpone off: only the Learned button, no repeat buttons");
           ok(!/Postponed|Due/.test($("mark-status").textContent), "postpone off: no repeat date in the status");
           h.key("1");
           ok(!$("screen-quiz").hidden && !JSON.parse(w.localStorage.getItem(ART_KEY)).items[item.id].due, "postpone off: hotkey 1 does nothing");

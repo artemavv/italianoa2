@@ -9,10 +9,8 @@
   var Text = root.Core.Text, Trainer = root.Core.Trainer, Subjects = root.Core.Subjects;
 
   var FORMS = {
-    infinitive: { label: "Infinitive only",   tag: "modo Infinito",  cls: "blue",
-      hint: "Use the infinitive, then the preposition (with the article if Italian has one) and the noun." },
-    present:    { label: "Present tense only", tag: "tempo Presente", cls: "orange",
-      hint: "Conjugate the verb for the subject. The subject pronoun is not required." }
+    infinitive: { label: "Infinitive only",   tag: "modo Infinito",  cls: "blue" },
+    present:    { label: "Present tense only", tag: "tempo Presente", cls: "orange" }
   };
 
   // Split an English phrase into plain-text parts and noun parts
@@ -146,7 +144,6 @@
       placeholder: "Type the Italian phrase",
       filter: Trainer.choice("Verb form", FORMS, "form"),
       tagFor: Trainer.tagFrom(FORMS, "form"),
-      hint: function (item) { return FORMS[item.form] ? FORMS[item.form].hint : ""; },
       notesFor: function (item) { return notesFor(item, data); },
       breakdownFor: breakdownFor
     };

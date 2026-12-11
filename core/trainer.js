@@ -14,8 +14,8 @@
 //                the title ("Pronouns" -> "Pronomi (Pronouns)")
 //   lead         one-line plain-text introduction on the start screen
 //   howTo        HTML (trusted, written by the pack author) for the
-//                "How to answer" box on the start screen (collapsed
-//                until the user opens it)
+//                "How to answer" popup, opened with the "?" button in
+//                the top bar
 //   storageKey   localStorage key of the saved progress ("pronomi.progress.v1")
 //   items        the static list of ALL items (see below), built once
 //   filter       optional choice on the start screen, e.g. pronoun type:
@@ -25,7 +25,6 @@
 //                them); their radio groups are named "filter", "filter2", ...
 //   tagFor(item)       optional { text, cls } label shown above the prompt;
 //                      cls is one of "blue", "orange", "green", "purple"
-//   hint(item)         optional plain-text hint under the prompt
 //   notesFor(item)     optional list of note texts (**bold**, *italic*),
 //                      shown after the answer, each labelled "Note:"
 //   breakdownFor(item) optional [{ form, parts }], shown after the answer as
@@ -74,6 +73,31 @@
   function esc(s) { return Text.escapeHtml(s); }
 
   var DEFAULT_HOME = "../../index.html";
+  // The "Number of phrases" slider.
+  var COUNT_MIN = 5, COUNT_MAX = 25;
+
+  // Line icons (24 x 24, drawn with the text colour, square line ends).
+  var ICONS = {
+    back:   '<path d="M20 12H5"/><path d="M11 5l-7 7 7 7"/>',
+    eye:    '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eraser: '<path d="M8 21l-5-5L14 5l7 7-9 9z"/><path d="M8.5 10.5l7 7"/><path d="M14 21h7"/>',
+    close:  '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
+    // "Translate": a character and an A.
+    translate: '<path d="M3 5h10"/><path d="M8 3v2"/><path d="M5 9c1.5 3 4 5 6 6"/><path d="M11 5c-1 4-3.5 8-7 10"/>' +
+      '<path d="M13 21l4.5-10 4.5 10"/><path d="M14.5 18h6"/>',
+    save:   '<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><path d="M7 20v-7h10v7"/>',
+    check:  '<path d="M4 12.5l5 5L20 6.5"/>'
+  };
+  function icon(name) {
+    return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[name] + '</svg>';
+  }
+  // A square icon button (or link); the label is its tooltip and its name
+  // for screen readers.
+  // name: an ICONS key, or the text to show ("?").
+  function iconButton(tag, id, label, name, attrs, cls) {
+    return '<' + tag + ' id="' + id + '" class="icon-button' + (cls ? " " + cls : "") + '" title="' + esc(label) +
+      '" aria-label="' + esc(label) + '"' + (attrs || "") + '>' + (ICONS[name] ? icon(name) : esc(name)) + '</' + tag + '>';
+  }
 
   // The pack's filters as an array (pack.filter is one choice or several).
   function filtersOf(pack) { return pack.filter ? [].concat(pack.filter) : []; }
@@ -103,23 +127,42 @@
     var accents = pack.accents || DEFAULT_ACCENTS;
     var home = pack.homeHref === undefined ? DEFAULT_HOME : pack.homeHref;
     return "" +
-      '<h1>' + esc(pack.title) + (pack.titleEn ? ' <span class="title-en">(' + esc(pack.titleEn) + ')</span>' : "") + '</h1>' +
-      (home ? '<p class="home"><a href="' + esc(home) + '">← All trainers</a></p>' : "") +
+      // Top bar: back to all trainers (left); a green check after a right
+      // answer (middle); "How to answer" (right, every screen), the list and
+      // reset (start screen only), Stop (during a run).
+      '<div class="topbar">' +
+        '<span class="topbar-left">' + (home ? iconButton("a", "home", "All trainers", "back", ' href="' + esc(home) + '"') : "") + '</span>' +
+        '<span id="correct-mark" class="correct-mark" role="img" aria-label="Correct" hidden>' + icon("check") + '</span>' +
+        '<span class="topbar-tools topbar-right">' +
+          (pack.howTo ? iconButton("button", "how-to-open", "How to answer", "?", ' type="button" aria-haspopup="dialog"', "help") : "") +
+          '<span id="start-tools" class="topbar-tools">' +
+            iconButton("button", "show-list", "See all phrases", "eye", ' type="button"') +
+            iconButton("button", "reset", "Reset progress", "eraser", ' type="button"') +
+          '</span>' +
+          iconButton("button", "stop", "Stop", "close", ' type="button" hidden', "danger") +
+        '</span>' +
+      '</div>' +
+      (pack.howTo ? '<dialog id="how-to" class="modal" aria-labelledby="how-to-title"><div class="modal-box">' +
+        '<h2 id="how-to-title">How to answer</h2>' +
+        '<div class="modal-body">' + pack.howTo + '</div>' +
+        '<div class="buttons"><button id="how-to-close" type="button" class="primary">Close</button></div>' +
+      '</div></dialog>' : "") +
+      '<h1 id="title">' + esc(pack.title) + (pack.titleEn ? ' <span class="title-en">(' + esc(pack.titleEn) + ')</span>' : "") + '</h1>' +
 
       '<section id="screen-start">' +
         (pack.lead ? '<p class="lead">' + esc(pack.lead) + '</p>' : "") +
-        (pack.howTo ? '<details class="notes how-to" id="how-to"><summary>How to answer</summary>' + pack.howTo + '</details>' : "") +
         (points ? '<p class="today">Today\'s points: <strong id="today-points">0</strong></p>' : "") +
-        '<p id="overview" class="overview"></p>' +
         '<form id="start-form">' +
           '<fieldset class="field" id="study-set"' + (postpone ? "" : " hidden") + '><legend>Study</legend>' +
             '<label class="radio"><input type="radio" name="set" value="all" checked> All non-learned phrases <span class="n" id="n-all"></span></label>' +
             '<label class="radio"><input type="radio" name="set" value="postponed"> Only postponed phrases <span class="n" id="n-postponed"></span></label>' +
             '<label class="radio"><input type="radio" name="set" value="due"> Only phrases due for a repeat <span class="n" id="n-due"></span></label>' +
           '</fieldset>' +
-          '<label class="field"><span>Number of phrases</span>' +
-            '<input id="count" type="number" min="1" max="' + Session.MAX_ITEMS + '" value="' +
-              Session.DEFAULT_ITEMS + '" inputmode="numeric"></label>' +
+          '<label class="field count-field"><span>Number of phrases: <strong id="count-value">' + Session.DEFAULT_ITEMS + '</strong>' +
+              ' <span id="count-note" class="n"></span></span>' +
+            '<input id="count" type="range" min="' + COUNT_MIN + '" max="' + COUNT_MAX + '" step="1" value="' + Session.DEFAULT_ITEMS + '">' +
+            '<span class="range-ends" aria-hidden="true"><span>' + COUNT_MIN + '</span><span>' + COUNT_MAX + '</span></span>' +
+          '</label>' +
           filters.map(function (filter, fi) { return '<fieldset class="field"><legend>' + esc(filter.legend) + '</legend>' +
             filter.options.map(function (o, i) {
               return '<label class="radio"><input type="radio" name="' + filterName(fi) + '" value="' + esc(o.value) + '"' +
@@ -131,29 +174,24 @@
           (pack.choices ? '<fieldset class="field"><legend>Answering</legend>' +
             '<label class="radio"><input type="checkbox" id="use-choices"' + (pack.choices.default ? " checked" : "") +
             '> ' + esc(pack.choices.label) + '</label></fieldset>' : "") +
-          '<div class="buttons">' +
+          '<div class="buttons start-row">' +
             '<button id="start" type="submit" class="primary">Start</button>' +
-            '<button id="show-list" type="button" class="secondary">See all phrases</button>' +
-            '<button id="reset" type="button" class="secondary">Reset progress</button>' +
           '</div>' +
           '<p id="start-note" class="hint" role="status" aria-live="polite"></p>' +
         '</form>' +
+        '<p id="overview" class="overview"></p>' +
       '</section>' +
 
       '<section id="screen-quiz" hidden>' +
         '<div class="meta">' +
           '<span id="progress">1 / 7</span>' +
-          '<span class="meta-right">' +
-            '<span id="tag" class="tag" hidden></span>' +
-            '<button id="stop" type="button" class="secondary small">Stop</button>' +
-          '</span>' +
+          '<span id="tag" class="tag" hidden></span>' +
         '</div>' +
-        '<p id="phrase" class="phrase"></p>' +
-        '<div class="translation-row">' +
-          '<button id="show-translation" type="button" class="link" aria-expanded="false">Show translation</button>' +
-          '<span id="translation" class="translation" hidden></span>' +
+        '<div class="phrase-row">' +
+          '<p id="phrase" class="phrase"></p>' +
+          iconButton("button", "show-translation", "Show translation", "translate", ' type="button" aria-pressed="false"') +
         '</div>' +
-        '<p id="hint" class="hint"></p>' +
+        '<p id="translation" class="translation" hidden></p>' +
         '<form id="answer-form" autocomplete="off">' +
           '<label class="sr-only" for="answer">Your answer</label>' +
           '<input id="answer" type="text" lang="it" autocomplete="off" autocapitalize="off"' +
@@ -166,9 +204,10 @@
           '<div class="accents" id="accents" role="group" aria-label="Accented letters">' +
             accents.map(function (a) { return '<button type="button" class="accent">' + esc(a) + '</button>'; }).join("") +
           '</div>' +
-          '<div class="buttons">' +
+          '<div class="buttons answer-buttons">' +
             '<button id="check" type="submit" class="primary">Check</button>' +
             '<button id="next" type="button" class="primary" hidden>Next</button>' +
+            iconButton("button", "learned", "Learned (E)", "save", ' type="button" hidden') +
           '</div>' +
         '</form>' +
         '<p id="feedback" class="feedback" role="status" aria-live="polite"></p>' +
@@ -177,7 +216,6 @@
         '<div id="mark" class="mark" role="group" aria-label="What next for this phrase?" hidden>' +
           '<p id="mark-status" class="mark-status"></p>' +
           '<div class="mark-buttons">' +
-            '<button type="button" class="secondary" data-action="learned">Learned <kbd>E</kbd></button>' +
             (postpone ? Progress.POSTPONE_DAYS.map(function (d, i) {
               return '<button type="button" class="secondary" data-action="postpone" data-days="' + d + '">' +
                 (i === 0 ? "Repeat in " : "in ") + Text.plural(d, "day") + ' <kbd>' + (i + 1) + '</kbd></button>';
@@ -231,9 +269,10 @@
     var $ = function (id) { return container.querySelector("#" + id); };
     var screens = { start: $("screen-start"), quiz: $("screen-quiz"), result: $("screen-result"), list: $("screen-list") };
     var els = {
-      startForm: $("start-form"), count: $("count"), start: $("start"), reset: $("reset"),
+      startForm: $("start-form"), count: $("count"), countValue: $("count-value"), countNote: $("count-note"), start: $("start"), reset: $("reset"), startTools: $("start-tools"),
+      title: $("title"), correctMark: $("correct-mark"), learned: $("learned"),
       overview: $("overview"), startNote: $("start-note"), todayPoints: $("today-points"), stop: $("stop"),
-      progress: $("progress"), tag: $("tag"), phrase: $("phrase"), hint: $("hint"),
+      progress: $("progress"), tag: $("tag"), phrase: $("phrase"),
       showTranslation: $("show-translation"), translation: $("translation"),
       answerForm: $("answer-form"), answer: $("answer"), accents: $("accents"),
       review: $("review"), marked: $("marked"), correctLine: $("correct-line"),
@@ -243,7 +282,8 @@
       mark: $("mark"), markStatus: $("mark-status"), notes: $("notes"), breakdown: $("breakdown"),
       score: $("score"), scoreDetail: $("score-detail"), scoreOverall: $("score-overall"),
       restart: $("restart"), mainPage: $("main-page"),
-      choices: $("choices"), useChoices: $("use-choices"), waitCheck: $("wait-check")
+      choices: $("choices"), useChoices: $("use-choices"), waitCheck: $("wait-check"),
+      howTo: $("how-to"), howToOpen: $("how-to-open"), howToClose: $("how-to-close")
     };
 
     // The static list of all items, built once by the pack, before any training.
@@ -265,6 +305,10 @@
 
     function show(name) {
       Object.keys(screens).forEach(function (k) { screens[k].hidden = (k !== name); });
+      els.startTools.hidden = name !== "start";
+      els.stop.hidden = name !== "quiz";
+      els.title.hidden = name === "quiz";   // more room for the phrase
+      els.correctMark.hidden = true;
     }
 
     function setFeedback(html, cls) {
@@ -316,6 +360,15 @@
 
     var SET_LABELS = { all: "n-all", postponed: "n-postponed", due: "n-due" };
 
+    // The slider's value next to its label; a run takes at most what the
+    // chosen set has left ("only 3 left").
+    var availableNow = 0;
+    function showCount() {
+      var n = Number(els.count.value);
+      els.countValue.textContent = n;
+      els.countNote.textContent = availableNow > 0 && availableNow < n ? "(only " + availableNow + " left)" : "";
+    }
+
     // Refresh the counts next to the study options and keep the form consistent.
     function refreshStart() {
       var now = Date.now();
@@ -338,9 +391,8 @@
       }
 
       var available = selected ? c[selected] : 0;
-      els.count.max = Math.max(1, Math.min(Session.MAX_ITEMS, available));
-      var raw = parseInt(els.count.value, 10);
-      if (!isNaN(raw) && raw > Number(els.count.max)) els.count.value = els.count.max;
+      availableNow = available;
+      showCount();
 
       els.start.disabled = available === 0;
       els.startNote.textContent = available === 0
@@ -356,9 +408,7 @@
       var pool = Progress.filter(filtered(), progress, setMode, now);
       if (pool.length === 0) return false;
 
-      var raw = parseInt(els.count.value, 10);
-      var count = Math.min(Session.clampCount(raw), pool.length);
-      els.count.value = count;
+      var count = Math.min(Session.clampCount(Number(els.count.value)), pool.length);
 
       // Items that are due for a repeat go first.
       state.items = Session.selectItems(pool, count, null, function (p) {
@@ -412,8 +462,10 @@
     function setTranslation(visible) {
       var p = current();
       els.translation.hidden = !visible;
-      els.showTranslation.setAttribute("aria-expanded", String(visible));
-      els.showTranslation.textContent = visible ? "Hide translation" : "Show translation";
+      var label = visible ? "Hide translation" : "Show translation";
+      els.showTranslation.setAttribute("aria-pressed", String(visible));
+      els.showTranslation.setAttribute("aria-label", label);
+      els.showTranslation.title = label;
       els.translation.textContent = p && p.translation ? p.translation : "";
     }
 
@@ -436,11 +488,8 @@
         els.tag.className = "tag" + (TAG_CLASSES[tag.cls] ? " " + tag.cls : "");
       }
       renderPrompt(p);
-      els.showTranslation.parentNode.hidden = !p.translation;
+      els.showTranslation.hidden = !p.translation;
       setTranslation(false);
-      var hint = pack.hint ? pack.hint(p) : "";
-      els.hint.textContent = hint || "";
-      els.hint.hidden = !hint;
 
       els.answer.value = "";
       els.mark.hidden = true;
@@ -478,6 +527,8 @@
       if (els.choices) els.choices.hidden = !buttons;
       els.check.hidden = buttons || answered;
       els.next.hidden = !answered;
+      els.learned.hidden = !answered;
+      els.correctMark.hidden = view !== "correct";
     }
 
     // ---- Answer buttons (pack.choices) ----
@@ -544,7 +595,7 @@
     function markCorrect() {
       state.correct++;
       showAnswerArea("correct");
-      setFeedback("Corretto!", "ok");
+      setFeedback("Corretto!", "ok sr-only");   // the green check shows it; screen readers hear it
       afterAnswer(true);
       els.next.focus();
     }
@@ -630,8 +681,10 @@
 
     els.mark.addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-action]");
-      if (!btn || !state.answered) return;
-      applyMark(btn.dataset.action === "learned" ? null : Number(btn.dataset.days));
+      if (btn && state.answered) applyMark(Number(btn.dataset.days));
+    });
+    els.learned.addEventListener("click", function () {
+      if (state.answered) applyMark(null);
     });
 
     // Hotkeys, available once the item has been answered.
@@ -640,6 +693,7 @@
     if (postpone) Progress.POSTPONE_DAYS.forEach(function (d, i) { HOTKEY_DAYS[String(i + 1)] = d; });
     document.addEventListener("keydown", function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (els.howTo && els.howTo.open) return;   // the popup is in front
       if (screens.quiz.hidden || !state.answered) return;
       var key = e.key.toLowerCase();
       if (key === "enter") {
@@ -655,6 +709,24 @@
         applyMark(HOTKEY_DAYS[key]);
       }
     });
+
+    // "How to answer" popup: a modal dialog (Esc also closes it, a click
+    // outside its box too); then the focus goes back to the "?" button.
+    if (els.howTo) {
+      els.howToOpen.addEventListener("click", function () {
+        if (els.howTo.showModal) els.howTo.showModal(); else els.howTo.setAttribute("open", "");
+        els.howToClose.focus();
+      });
+      els.howToClose.addEventListener("click", function () {
+        if (els.howTo.close) els.howTo.close(); else els.howTo.removeAttribute("open");
+        els.howToOpen.focus();
+      });
+      els.howTo.addEventListener("click", function (e) {
+        if (e.target === els.howTo) els.howToClose.click();   // the backdrop
+      });
+      // Esc closes the dialog without the Close button ("close" comes a moment later).
+      els.howTo.addEventListener("close", function () { els.howToOpen.focus(); });
+    }
 
     // Accent buttons: insert the letter at the cursor position. mousedown is
     // prevented so the text field keeps focus (and the cursor) on desktop.
@@ -685,6 +757,8 @@
     // Stop: leave the training at once and go back to the main screen.
     // Answers given so far are already saved.
     els.stop.addEventListener("click", function () { goToMainPage(); });
+
+    els.count.addEventListener("input", showCount);
 
     els.startForm.addEventListener("change", function (e) {
       if (e.target.type === "radio") refreshStart();

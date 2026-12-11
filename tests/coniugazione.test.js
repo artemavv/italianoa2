@@ -87,7 +87,7 @@ assert.ok(T.isCorrect(pronoun + " scrive", third));
 assert.ok(!T.isCorrect((pronoun === "lui" ? "lei" : "lui") + " scrive", third));
 assert.ok(T.diffAnswer("scrivo", tuScrivi).filter((o) => o.kind !== "ok").length === 1);
 
-// The verb-group filter (-isc- verbs count as -ire), tags and hint.
+// The verb-group filter (-isc- verbs count as -ire), and tags.
 assert.deepStrictEqual(pack.filter.options.map((o) => o.value), ["mixed", "are", "ere", "ire"]);
 const opt = (v) => pack.filter.options.find((o) => o.value === v);
 assert.strictEqual(opt("mixed").test, undefined);
@@ -97,7 +97,6 @@ assert.ok(opt("ire").test(find("finire", "io")));
 assert.deepStrictEqual(pack.tagFor(tuScrivi), { text: "verbo in -ere", cls: "orange" });
 assert.deepStrictEqual(pack.tagFor(find("finire", "io")), { text: "verbo in -ire", cls: "green" });
 assert.deepStrictEqual(pack.tagFor(find("parlare", "io")), { text: "verbo in -are", cls: "blue" });
-assert.ok(/present tense/.test(pack.hint(tuScrivi)));
 assert.strictEqual(pack.storageKey, "coniugazione.progress.v1");
 assert.strictEqual(pack.waitForCheck, true);   // "only after Enter or Check", ticked by default
 

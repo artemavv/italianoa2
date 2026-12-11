@@ -116,13 +116,6 @@
     return [];
   }
 
-  function hint(item) {
-    var what = item.category === "combined" ? "the underlined words with pronouns" : "the underlined words with a pronoun";
-    return isQuestion(item.prompt)
-      ? "Answer the question: replace " + what + "."
-      : "Say it again: replace " + what + ".";
-  }
-
   var HOW_TO =
     "<ul>" +
       "<li>Read the Italian sentence and replace the <u>underlined</u> words with a pronoun: <em>Compri <u>il pane</u>?</em> → <em>lo compro</em>.</li>" +
@@ -144,7 +137,6 @@
       placeholder: "Type the answer with pronouns",
       filter: Trainer.choice("Pronouns", CATEGORIES, "category"),
       tagFor: Trainer.tagFrom(CATEGORIES, "category"),
-      hint: hint,
       notesFor: function (item) { return notesFor(item, data); },
       breakdownFor: breakdownFor
     };
@@ -162,7 +154,6 @@
     validate: validate,
     notesFor: notesFor,
     breakdownFor: breakdownFor,
-    hint: hint,
     pack: pack
   };
 

@@ -81,7 +81,6 @@ assert.strictEqual(all.filter(opt("present").test).length, D.phrases.length * pe
 assert.strictEqual(opt("mixed").test, undefined);
 assert.deepStrictEqual(pack.tagFor(find("andare", "al cinema")), { text: "modo Infinito", cls: "blue" });
 assert.deepStrictEqual(pack.tagFor(cinema), { text: "tempo Presente", cls: "orange" });
-assert.ok(/infinitive/.test(pack.hint(find("andare", "al cinema"))) && /Conjugate/.test(pack.hint(cinema)));
 assert.strictEqual(pack.storageKey, "preposizioni.progress.v1");
 
 // ---- Answers ----

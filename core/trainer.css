@@ -1,6 +1,6 @@
 /* Shared styles of all trainers (from the Preposizioni trainer). */
 :root {
-  --bg: #f4f1ea;
+  --bg: #f3f3f3;
   --card: #ffffff;
   --text: #1f2933;
   --muted: #667085;
@@ -21,6 +21,9 @@
   --green-text: #1d6b37;
   --purple-bg: #ece2fb;
   --purple-text: #5a2d9c;
+  --gray-bg: #e6e8ec;
+  --gray-hover: #d5d9e0;
+  --card-pad: 24px;   /* padding of main.card; the notes reach past it */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,6 +43,8 @@
     --green-text: #9be3b3;
     --purple-bg: #362451;
     --purple-text: #d3bcff;
+    --gray-bg: #2e343e;
+    --gray-hover: #3b4350;
     --ok-bg: #173a24;
     --ok-border: #43b868;
     --bad-bg: #432020;
@@ -65,29 +70,74 @@ body {
 
 /* min-width: 0 lets the column shrink to the screen; wide tables scroll
    inside their pane instead of widening the whole page on phones. */
-.page { width: 100%; min-width: 0; max-width: 560px; margin-top: 6vh; }
+.page { width: 100%; min-width: 0; max-width: 560px; margin-top: 2vh; }
+/* Mobile screens: the card reaches the edges of the screen. */
+@media (max-width: 600px) {
+  body { padding: 0; }
+  .page { margin-top: 0; }
+}
 
 .card {
   width: 100%;
-  padding: 24px;
+  padding: var(--card-pad);
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
 }
 
-h1 { margin: 0 0 12px; font-size: 1.5rem; }
+h1 { margin: 30px 0 12px; font-size: 1.5rem; }
 .title-en { color: var(--accent); font-weight: 600; padding-right: 0.5em; }
-.home { margin: -6px 0 14px; font-size: 0.9rem; }
-.home a { color: var(--accent); }
+/* Top bar of a trainer: square gray icon buttons in the card's corners. */
+/* Three columns: left buttons, the green check in the middle, right buttons. */
+.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: -12px 0 12px; }
+.topbar-left { grid-column: 1; justify-self: start; display: flex; }
+.correct-mark { grid-column: 2; display: flex; color: var(--ok-border); }
+.correct-mark .icon { width: 40px; height: 40px; stroke-width: 3; }
+.topbar-right { grid-column: 3; justify-self: end; }
+.topbar-tools { display: flex; gap: 8px; }
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--text);
+  background: var(--gray-bg);
+  border: 0;
+  text-decoration: none;
+}
+.icon-button:hover { background: var(--gray-hover); }
+.icon-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.icon-button.help { background: #c4edbf; color: #1f2933; font-size: 1.3rem; font-weight: 700; }
+.icon-button.help:hover { background: #ade3a6; }
+.icon-button.danger { background: #d93f3f; color: #ffffff; }
+.icon-button.danger:hover { background: #bf3131; }
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 
 [hidden] { display: none !important; }
 
 .lead { color: var(--muted); margin: 0 0 20px; }
 
-.notes { margin: 0 0 20px; padding: 12px 16px; font-size: 0.92rem; background: var(--bg); border-radius: 8px; }
+.notes { margin: 0 0 20px; padding: 12px 16px; font-size: 0.92rem; background: var(--bg); }
 .notes h2 { margin: 0 0 6px; font-size: 1rem; }
+/* "How to answer" popup. The box has the padding, so a click on the dialog
+   element itself is a click on the backdrop. */
+.modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.modal::backdrop { background: rgba(0, 0, 0, 0.5); }
+.modal-box { padding: 20px 24px 24px; }
+.modal h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.modal-body { margin-bottom: 20px; font-size: 0.95rem; }
+.modal-body ul { margin: 0; padding-left: 20px; }
+.modal-body li { margin: 6px 0; }
+
 .how-to { padding: 0; }
-.how-to summary { padding: 12px 16px; font-weight: 600; cursor: pointer; border-radius: 8px; }
+.how-to summary { padding: 12px 16px; font-weight: 600; cursor: pointer; }
 .how-to summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .how-to > ul { padding: 0 16px 12px 36px; }
 .notes ul { margin: 0; padding-left: 20px; }
@@ -98,7 +148,6 @@ h1 { margin: 0 0 12px; font-size: 1.5rem; }
   font: inherit;
   color: inherit;
   background: none;
-  border-radius: 2px;
   border-bottom: 2px dotted var(--accent);
   cursor: pointer;
 }
@@ -112,16 +161,43 @@ h1 { margin: 0 0 12px; font-size: 1.5rem; }
 
 .radio { display: block; padding: 2px 0; }
 
-input[type="number"], input[type="text"] {
+input[type="text"] {
   width: 100%;
   padding: 10px 12px;
   font: inherit;
   color: var(--text);
   background: var(--card);
   border: 2px solid var(--border);
-  border-radius: 8px;
 }
-input[type="number"] { max-width: 120px; }
+/* "Number of phrases" slider: flat track, round handle (the one exception
+   to the square corners of UI 2.0). */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; background: var(--border); }
+input[type="range"]::-moz-range-track { height: 6px; background: var(--border); }
+input[type="range"]::-moz-range-progress { height: 6px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  background: var(--accent);
+  border: 0;
+  border-radius: 50%;
+}
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; background: var(--accent); border: 0; border-radius: 50%; }
+.field > .range-ends { display: flex; justify-content: space-between; margin: 0; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+/* UI 2.0: square corners everywhere, also where browsers round form controls by default. */
+button, input, select, textarea { border-radius: 0; }
 input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 input.correct { background: var(--ok-bg); border-color: var(--ok-border); }
@@ -132,7 +208,6 @@ button {
   font: inherit;
   font-weight: 600;
   border: 0;
-  border-radius: 8px;
   cursor: pointer;
 }
 button.primary { background: var(--accent); color: var(--accent-text); }
@@ -146,22 +221,21 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .today { margin: 0 0 6px; font-size: 1.1rem; }
 .today strong { font-size: 1.4rem; }
-.meta-right { display: flex; align-items: center; gap: 10px; }
-button.small { padding: 4px 14px; font-size: 0.9rem; }
 .overview { margin: 0 0 20px; color: var(--muted); font-size: 0.92rem; }
 .n { color: var(--muted); font-size: 0.9rem; }
 .radio.empty { color: var(--muted); }
 
-.notes-box { margin-top: 12px; }
+/* The notes span the whole width of the card (over its padding); their
+   text stays in line with the rest of the card. */
+.notes-box { margin: 12px calc(-1 * var(--card-pad)) 0; padding-top: 50px; }
 .breakdown { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
 .breakdown strong { color: var(--text); }
 .note {
   margin: 8px 0 0;
-  padding: 10px 12px;
+  padding: 10px var(--card-pad) 10px calc(var(--card-pad) - 4px);
   font-size: 0.92rem;
   background: var(--bg);
   border-left: 4px solid var(--accent);
-  border-radius: 6px;
 }
 .note-label { color: var(--accent); font-weight: 700; }
 
@@ -170,8 +244,8 @@ button.small { padding: 4px 14px; font-size: 0.9rem; }
 .mark-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .mark-buttons button { padding: 8px 14px; }
 
-.meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 0.9rem; }
-.tag { padding: 2px 10px; border: 1px solid transparent; border-radius: 999px; }
+.meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 50px; color: var(--muted); font-size: 0.9rem; }
+.tag { padding: 2px 10px; border: 1px solid transparent; }
 .tag.blue   { background: var(--blue-bg);   color: var(--blue-text); }
 .tag.orange { background: var(--orange-bg); color: var(--orange-text); }
 .tag.green  { background: var(--green-bg);  color: var(--green-text); }
@@ -185,17 +259,21 @@ button.small { padding: 4px 14px; font-size: 0.9rem; }
   text-underline-offset: 5px;
 }
 
-.translation-row { margin: 0 0 20px; font-size: 0.92rem; }
-button.link {
-  padding: 0;
-  font-weight: 500;
-  color: var(--accent);
-  background: none;
-  border: 0;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-.translation { margin-left: 10px; color: var(--muted); font-style: italic; }
+/* The phrase, with the translate button at the right border. */
+.phrase-row { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0 6px; }
+.phrase-row .phrase { flex: 1 1 auto; min-width: 0; margin: 0; }
+.phrase-row .icon-button { flex: 0 0 auto; }
+.icon-button[aria-pressed="true"] { background: var(--gray-hover); }
+.translation { margin: 0 0 20px; font-size: 0.92rem; color: var(--muted); font-style: italic; }
+/* Space between the prompt (or its translation) and the answer. */
+#answer-form { margin-top: 60px; }
+/* A thin focus outline on the answer field (other controls: 3px). */
+#answer { outline-width: 1px; }
+
+/* Check / Next, and Learned at the right border. */
+.buttons.answer-buttons { margin-top: 50px; align-items: center; }
+/* Learned: a square as tall as Next (one line of text + 10px padding above and below). */
+.answer-buttons #learned { margin-left: auto; width: calc(1.5em + 20px); height: calc(1.5em + 20px); }
 
 .accents { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 button.accent {
@@ -228,6 +306,11 @@ button.choice.wrong { background: var(--bad-bg); border-color: var(--bad-border)
 button.choice.chosen { box-shadow: 0 0 0 2px var(--text); }
 
 .buttons { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+/* Start: centred, 100px of space above and below, with 15% more space
+   around the label than other buttons (10px 20px). */
+.start-row { justify-content: center; margin: 100px 0; }
+#start-note:empty { display: none; }
+#start { padding: 11.5px 23px; }
 
 .feedback { min-height: 1.5em; margin: 14px 0 0; }
 .feedback.ok  { color: var(--ok-border); font-weight: 600; }
@@ -243,16 +326,14 @@ button.choice.chosen { box-shadow: 0 0 0 2px var(--text); }
   margin-bottom: 10px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
 }
 .pane summary {
   padding: 12px 16px;
   font-weight: 600;
   cursor: pointer;
-  border-radius: 12px;
 }
 .pane summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-.pane[open] summary { border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; }
+.pane[open] summary { border-bottom: 1px solid var(--border); }
 
 .pane-body { padding: 12px 16px 16px; font-size: 0.92rem; overflow-x: auto; }
 .pane-body p { margin: 0 0 10px; color: var(--muted); }
@@ -280,10 +361,9 @@ button.choice.chosen { box-shadow: 0 0 0 2px var(--text); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   border: 2px solid var(--bad-border);
-  border-radius: 8px;
   background: var(--card);
 }
-.marked span { padding: 2px 0; border-radius: 2px; }
+.marked span { padding: 2px 0; }
 .marked .ok { background: var(--ok-mark); }
 .marked .bad { background: var(--bad-mark); }
 .marked .missing { color: var(--bad-border); font-weight: 700; }
@@ -295,7 +375,6 @@ kbd {
   font: 0.8em/1.5 ui-monospace, Menlo, Consolas, monospace;
   color: var(--muted);
   border: 1px solid var(--border);
-  border-radius: 4px;
 }
 
 /* Full list of phrases */
@@ -307,7 +386,6 @@ kbd {
   color: var(--text);
   background: var(--card);
   border: 2px solid var(--border);
-  border-radius: 8px;
 }
 .list-filters input[type="search"] { flex: 1 1 180px; min-width: 0; }
 .list-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -320,7 +398,7 @@ kbd {
 .trainer-list { margin: 16px 0 0; padding: 0; list-style: none; }
 .trainer-list li + li { margin-top: 10px; }
 .home-info { margin: 20px 0 0; }
-.demo { padding: 0 2px; border-radius: 3px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.demo { padding: 0 2px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .demo.ok { background: var(--ok-mark); }
 .demo.bad { background: var(--bad-mark); }
 .demo.missing { color: var(--bad-border); font-weight: 700; }
@@ -332,7 +410,6 @@ kbd {
   color: var(--text);
   text-decoration: none;
   border: 1px solid var(--border);
-  border-radius: 10px;
 }
 .trainer-link:hover { border-color: var(--accent); }
 .trainer-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

@@ -123,7 +123,7 @@ assert.strictEqual(find("yogurt", "sg", "ind").answer, "uno yogurt");
 assert.strictEqual(find("scuola", "sg", "ind").answer, "una scuola");
 assert.strictEqual(find("uomo", "pl", "ind").answer, "degli uomini");
 
-// Filters (article kind, number), tags, hints.
+// Filters (article kind, number) and tags.
 assert.ok(Array.isArray(pack.filter) && pack.filter.length === 2);
 const [kindFilter, numberFilter] = pack.filter;
 assert.deepStrictEqual(kindFilter.options.map((o) => o.value), ["mixed", "def", "ind"]);
@@ -136,7 +136,6 @@ assert.deepStrictEqual(pack.tagFor(vespe), { text: "determinativo · plurale", c
 assert.deepStrictEqual(pack.tagFor(amico), { text: "determinativo · singolare", cls: "blue" });
 assert.deepStrictEqual(pack.tagFor(unAmico), { text: "indeterminativo · singolare", cls: "green" });
 assert.deepStrictEqual(pack.tagFor(find("vespa", "pl", "ind")), { text: "indeterminativo · plurale", cls: "purple" });
-assert.ok(/definite article/.test(pack.hint(vespe)) && /indefinite article/.test(pack.hint(unAmico)));
 assert.strictEqual(pack.storageKey, "articoli.progress.v1");
 
 // Answer buttons: the 7 articles of the item's kind, on by default; exactly

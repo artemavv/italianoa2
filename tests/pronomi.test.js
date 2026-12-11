@@ -60,12 +60,6 @@ assert.strictEqual(bd("l'"), "l' = lo / la before a vowel");
 assert.strictEqual(bd("lo"), "");
 assert.strictEqual(Object.keys(P.COMBINED).length, 25);
 
-// ---- Hints ----
-
-assert.ok(/^Answer the question/.test(P.hint({ prompt: "Compri il pane?", category: "direct" })));
-assert.ok(/^Say it again/.test(P.hint({ prompt: "Paolo scrive a Giulia.", category: "indirect" })));
-assert.ok(/pronouns\.$/.test(P.hint({ prompt: "Dai la penna a Luca?", category: "combined" })));
-
 // ---- validate() catches bad entries ----
 
 const good = { cat: "combined", it: "Dai [la penna] [a Luca]?", en: "x", a: "gliela do", p: "gliela" };

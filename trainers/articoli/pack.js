@@ -154,7 +154,7 @@
       "<li>Give the noun with the article named in the tag above the answer: <em>determinativo</em> (definite: <em>vespe</em> → <em>le vespe</em>) or <em>indeterminativo</em> (indefinite: <em>vespe</em> → <em>delle vespe</em>, <em>vespa</em> → <em>una vespa</em>).</li>" +
       "<li>The plural of the indefinite article is <em>dei, degli, delle</em> (<em>some</em>).</li>" +
       "<li>The tag also says whether the noun is singular or plural. A plural noun that looks the same as its singular is shown with <em>(alcuni)</em> in front: <em>(alcuni) film</em> → <em>i film</em>. Don't type <em>alcuni</em> in the answer.</li>" +
-      "<li>By default you answer by clicking one of the article buttons. Untick <em>Choose the article with buttons</em> below to type the whole answer instead.</li>" +
+      "<li>By default you answer by clicking one of the article buttons. Untick <em>Choose the article with buttons</em> on the start screen to type the whole answer instead.</li>" +
       "<li>When typing, the apostrophe matters: <em>l'</em> and <em>un'</em> are followed directly by the noun, with no space (<em>l'amica</em>, <em>un'amica</em>), and the masculine <em>un</em> takes no apostrophe (<em>un amico</em>).</li>" +
     "</ul>";
 
@@ -171,11 +171,6 @@
       filter: [Trainer.choice("Article", KINDS, "kind"), Trainer.choice("Number", NUMBERS, "number")],
       tagFor: function (item) {
         return { text: KINDS[item.kind].tag + " · " + NUMBERS[item.number].tag, cls: TAG_CLS[item.kind + "|" + item.number] };
-      },
-      hint: function (item) {
-        return item.kind === "def"
-          ? "The definite article (il, lo, l', la, i, gli, le) + the noun."
-          : "The indefinite article (un, uno, un', una; plural dei, degli, delle) + the noun.";
       },
       notesFor: function (item) { return notesFor(item, data); },
       breakdownFor: breakdownFor,
