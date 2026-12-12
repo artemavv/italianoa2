@@ -69,7 +69,7 @@ for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key
 {
   const home = read("index.html");
   for (const topic of ["Spaced repetition", "re-do your mistakes", "Red and green letters", "Auto-accept", "Note the accents", "Translated words"])
-    if (!home.includes(topic)) fail(`index.html: "How training works" lacks "${topic}"`);
+    if (!home.includes(topic)) fail(`index.html: "How to use trainers" lacks "${topic}"`);
   for (const t of TRAINERS) {
     const howTo = read(path.dirname(t.href) + "/pack.js").match(/var HOW_TO =([\s\S]*?);\n/);
     if (!howTo) { fail(`${t.href}: no HOW_TO in pack.js`); continue; }

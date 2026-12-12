@@ -400,6 +400,17 @@ kbd {
 /* Landing page: list of trainers */
 .trainer-list { margin: 16px 0 0; padding: 0; list-style: none; }
 .trainer-list li + li { margin-top: 10px; }
+/* Desktop and tablet: a 50% wider page, the trainers in two columns of
+   equal cards, and "How to use trainers" as wide as the list, with a
+   centred heading and more space between its points. */
+@media (min-width: 601px) {
+  .page.home { max-width: 840px; }
+  .home .trainer-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .home .trainer-list li + li { margin-top: 0; }
+  .home .trainer-link { height: 100%; align-content: start; }
+  .home .home-info h2 { text-align: center; }
+  .home .notes li { margin: 14px 0; }
+}
 .home-logo { display: block; margin: 10px auto 0; }
 .home-title { margin-top: 0; margin-bottom: 30px; text-align: center; }
 .home-title .level { color: var(--ok-border); }

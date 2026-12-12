@@ -648,11 +648,22 @@
           ok(h1.textContent === "Italiano → A2" && w2.getComputedStyle(h1).textAlign === "center", "landing: title 'Italiano → A2', centred");
           ok(level && level.textContent === "A2" && w2.getComputedStyle(level).color !== w2.getComputedStyle(h1).color && /^rgb\(46, 158, 79\)$|^rgb\(67, 184, 104\)$/.test(w2.getComputedStyle(level).color), "landing: A2 in green: " + (level && w2.getComputedStyle(level).color));
           var info = d2.getElementById("how-it-works");
-          ok(info && info.tagName === "SECTION" && !info.querySelector("summary") && info.querySelector("h2").textContent === "How training works", "landing: 'How training works' always shown, not collapsible");
-          ok(w2.getComputedStyle(info).backgroundColor === "rgb(251, 245, 234)", "landing: 'How training works' on the notes' #fbf5ea");
-          ok(info && info.compareDocumentPosition(d2.getElementById("trainer-list")) & w2.Node.DOCUMENT_POSITION_PRECEDING, "landing: 'How training works' under the list");
+          // Phone width (the test's frames): one column. Desktop: two columns, a wider page.
+          var box = function (el) { return el.getBoundingClientRect(); };
+          ok(box(links[1]).top > box(links[0]).bottom && box(links[0]).width === box(links[1]).width, "landing, phone: trainers in one column");
+          w2.frameElement.style.width = "1000px";
+          var page = box(d2.querySelector(".page")), infoBox = box(info);
+          ok(page.width === 840, "landing, desktop: page 50% wider (" + page.width + "px)");
+          ok(box(links[0]).top === box(links[1]).top && box(links[0]).height === box(links[1]).height && box(links[1]).left > box(links[0]).right && box(links[2]).top > box(links[0]).bottom && Math.abs(box(links[0]).left - box(links[2]).left) < 1, "landing, desktop: trainers in two columns of equal cards");
+          var listBox = box(d2.getElementById("trainer-list"));
+          ok(infoBox.left === listBox.left && infoBox.width === listBox.width, "landing, desktop: 'How to use trainers' as wide as the list (" + infoBox.width + " / " + listBox.width + "px)");
+          ok(w2.getComputedStyle(info.querySelector("h2")).textAlign === "center" && w2.getComputedStyle(info.querySelector("li")).marginTop === "14px" && w2.getComputedStyle(info.querySelector("li")).marginBottom === "14px", "landing, desktop: centred heading, 14px between points");
+          w2.frameElement.style.width = "";
+          ok(info && info.tagName === "SECTION" && !info.querySelector("summary") && info.querySelector("h2").textContent === "How to use trainers", "landing: 'How to use trainers' always shown, not collapsible");
+          ok(w2.getComputedStyle(info).backgroundColor === "rgb(251, 245, 234)", "landing: 'How to use trainers' on the notes' #fbf5ea");
+          ok(info && info.compareDocumentPosition(d2.getElementById("trainer-list")) & w2.Node.DOCUMENT_POSITION_PRECEDING, "landing: 'How to use trainers' under the list");
           var shown = Array.prototype.filter.call(info.querySelectorAll("li"), function (li) { return !li.hidden; });
-          ok(shown.length === 6 && shown[0].offsetHeight > 0 && /^Red and green letters/.test(shown[0].textContent) && /^Spaced repetition/.test(shown[1].textContent), "landing: 'How training works' shows 6 points");
+          ok(shown.length === 6 && shown[0].offsetHeight > 0 && /^Red and green letters/.test(shown[0].textContent) && /^Spaced repetition/.test(shown[1].textContent), "landing: 'How to use trainers' shows 6 points");
           var tIcon = shown[5].querySelector(".inline-icon");
           ok(/^Translated words/.test(shown[5].textContent) && tIcon && tIcon.offsetWidth === tIcon.offsetHeight && tIcon.offsetWidth > 0 && tIcon.querySelector("svg"), "landing: translation icon (square) in the last point");
           ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
@@ -703,7 +714,7 @@
             var total = d2.getElementById("today-points");
             ok(total && total.closest("[hidden]"), "points off: landing hides today's points");
             ok(d2.querySelectorAll(".trainer-link").length === 6 && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
-            ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden && !d2.getElementById("how-hotkeys").hidden, "postpone off: 'How training works' explains Learned and its hotkeys");
+            ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden && !d2.getElementById("how-hotkeys").hidden, "postpone off: 'How to use trainers' explains Learned and its hotkeys");
             var lIcon = d2.querySelector("#how-learned .inline-icon");
             ok(lIcon && lIcon.offsetWidth > 0 && lIcon.offsetWidth === lIcon.offsetHeight && lIcon.getAttribute("aria-label") === "Learned", "postpone off: checkbox icon in the Learned point");
             finish();

@@ -1,6 +1,6 @@
 // Landing page: the list of trainers (trainers.js) with today's points of
 // each one, read from the progress it saved in this browser (unless points
-// are turned off in config.js), and "How training works" for the settings.
+// are turned off in config.js), and "How to use trainers" for the settings.
 (function () {
   "use strict";
 
@@ -40,7 +40,7 @@
 
   document.getElementById("today-points").textContent = total;
   if (!points) document.getElementById("today-points").parentNode.hidden = true;
-  // "How training works": the spaced-repetition point, or "Learned" and the hotkeys.
+  // "How to use trainers": the spaced-repetition point, or "Learned" and the hotkeys.
   document.getElementById("how-postpone").hidden = !postpone;
   document.getElementById("how-learned").hidden = postpone;
   document.getElementById("how-hotkeys").hidden = postpone;   // the spaced-repetition point lists the hotkeys
