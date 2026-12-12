@@ -180,6 +180,9 @@ assert.deepStrictEqual(Sub.forEntry(2)[2].en, "he");
 const she = Sub.forEntry(1)[2];
 assert.strictEqual(Sub.englishVerb(she, ["write", "writes"]), "writes");
 assert.strictEqual(Sub.englishVerb(Sub.forEntry(0)[0], ["write", "writes"]), "write");
+// An optional first person ("am"): I am, you are, he is.
+const be = ["are", "is", "am"];
+assert.deepStrictEqual(Sub.forEntry(0).map((s) => Sub.englishVerb(s, be)), ["am", "are", "is", "are", "are", "are"]);
 assert.deepStrictEqual(Sub.withPronouns(["scrive", "va"], she), ["scrive", "lei scrive", "va", "lei va"]);
 assert.ok(Sub.LIST.every((s) => Sub.PERSONS.includes(s.person) && s.pronouns.length > 0));
 

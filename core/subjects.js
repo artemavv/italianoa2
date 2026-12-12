@@ -32,8 +32,10 @@
     });
   }
 
-  // The English verb for the subject: en = [base, third person singular].
+  // The English verb for the subject: en = [base, third person singular],
+  // plus the first person when it differs: ["are", "is", "am"] (be).
   function englishVerb(subject, en) {
+    if (subject.person === "io" && en[2]) return en[2];
     return subject.person === "lui" ? en[1] : en[0];
   }
 

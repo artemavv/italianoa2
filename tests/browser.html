@@ -22,11 +22,11 @@
   <script>
   (function () {
     "use strict";
-    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1", CONJ_KEY = "coniugazione.progress.v1", ART_KEY = "articoli.progress.v1";
+    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1", CONJ_KEY = "coniugazione.progress.v1", IRR_KEY = "irregolari.progress.v1", RIFL_KEY = "riflessivi.progress.v1", ART_KEY = "articoli.progress.v1";
     var log = [], failed = 0, backup = {};
     function ok(cond, msg) { log.push((cond ? "PASS " : "FAIL ") + msg); if (!cond) failed++; }
 
-    [KEY, PREP_KEY, CONJ_KEY, ART_KEY].forEach(function (k) {
+    [KEY, PREP_KEY, CONJ_KEY, IRR_KEY, RIFL_KEY, ART_KEY].forEach(function (k) {
       try { backup[k] = localStorage.getItem(k); localStorage.removeItem(k); } catch (e) { backup[k] = null; }
     });
 
@@ -87,7 +87,7 @@
         itemNow: function (items) {
           var text = this.prompt(), tag = $("tag").textContent;
           return items.filter(function (i) {
-            return i.prompt === text && (!i.kind ||
+            return i.prompt === text && (!i.number ||   // Articoli: the tag tells the kind and number apart
               (i.kind === "ind") === /^indeterminativo/.test(tag) && (i.number === "pl") === /plurale$/.test(tag));
           })[0];
         }
@@ -335,8 +335,11 @@
         }
 
         // A wrong preposition (the right one replaced by "per" / "con"): all its letters red.
-        var rightPrep = w.Preposizioni.wholeWordsFor(first)[0], wrongPrep = rightPrep === "per" ? "con" : "per";
-        type(first.answer.replace(new RegExp("(^| )" + rightPrep + "( |$)"), "$1" + wrongPrep + "$2"));
+        // (an elided one, "sull'autobus", is replaced by another elided one)
+        var rightPrep = w.Preposizioni.wholeWordsFor(first)[0];
+        var elided = rightPrep.slice(-1) === "'";
+        var wrongPrep = elided ? (rightPrep === "nell'" ? "dall'" : "nell'") : (rightPrep === "per" ? "con" : "per");
+        type(first.answer.replace(new RegExp("(^| )" + rightPrep + (elided ? "" : "(?= |$)")), "$1" + wrongPrep));
         $("check").click();
         ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "prep wrong: correct answer shown");
         var redText = Array.prototype.filter.call($("marked").children, function (s) { return s.className === "bad"; }).map(function (s) { return s.textContent; }).join("");
@@ -429,6 +432,116 @@
         ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "conj layout: no horizontal scroll at 390px");
       } catch (e) { return finish(e); }
 
+      load("../trainers/irregolari/index.html", irregolari);
+    }
+
+    // Coniugazione, irregular verbs: family filter, tag, infinitive gloss,
+    // the reference tables, a wrong answer and its repeats answered right.
+    function irregolari(w, d) {
+      try {
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type;
+        var items = w.Irregolari.pack().items;
+        var itemNow = function () { return h.itemNow(items); };
+
+        ok($("n-all").textContent === "(" + items.length + ")", "irr start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelectorAll(".pane").length === 4, "irr start: 4 reference panes");
+        ok(d.querySelector("h1").textContent === "Coniugazione (Presente Irregolare) (Irregular Present Tense)", "irr title: " + d.querySelector("h1").textContent);
+        ok($("wait-check") && $("wait-check").checked, "irr start: 'only after Enter or Check' ticked by default");
+        var rows = d.querySelectorAll("table.conjugations tbody tr:not(.group)");
+        ok(rows.length > 30 && Array.prototype.some.call(rows, function (r) { return r.textContent === "esseresonoseièsiamosietesono"; }), "irr reference: conjugation table (" + rows.length + " verbs)");
+        d.querySelector('input[name="filter"][value="modal"]').click();
+        var modal = items.filter(function (i) { return i.family === "modal"; });
+        ok($("n-all").textContent === "(" + modal.length + ")", "irr filter modal: " + $("n-all").textContent);
+
+        h.count(1);
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.family === "modal", "irr quiz: modal verb shown: " + (first && first.prompt));
+        ok(!vis("tag"), "irr quiz: no tag above the prompt");
+        var verbButton = $("phrase").querySelector("button.noun");
+        verbButton.click();
+        ok(verbButton.nextElementSibling.textContent === " → " + first.verb, "irr quiz: infinitive on click: " + verbButton.nextElementSibling.textContent);
+
+        type("xyz");
+        $("check").click();
+        ok(vis("review") && $("correct-line").textContent.indexOf(first.answer) !== -1, "irr wrong: correct answer shown");
+        ok($("progress").textContent === "1 / 3", "irr wrong: 2 repeats added (" + $("progress").textContent + ")");
+        ok(vis("notes") && $("notes").textContent.indexOf("modal verbs") !== -1, "irr wrong: the note on modal verbs");
+        $("next").click();
+
+        var guard = 0;
+        while (vis("screen-quiz") && guard++ < 5) {
+          var it = itemNow();
+          type(it.answer);
+          ok($("answer").className !== "correct", "irr: not accepted before Check");
+          $("check").click();
+          ok($("answer").className === "correct", "irr right: accepted on Check: " + it.answer);
+          $("next").click();
+        }
+        ok(vis("screen-result") && $("score").textContent === "67%", "irr result: " + $("score").textContent);
+        ok(JSON.parse(w.localStorage.getItem(IRR_KEY)).points[w.Core.Progress.dayKey(Date.now())] === 2, "irr saved: 2 points under its own key");
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "irr layout: no horizontal scroll at 390px");
+      } catch (e) { return finish(e); }
+
+      load("../trainers/riflessivi/index.html", riflessivi);
+    }
+
+    // Riflessivi: English prompt with a verb button, reflexive filter, a wrong
+    // pronoun red as a whole, the stressed form of a verb like piacere.
+    function riflessivi(w, d) {
+      try {
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type;
+        var items = w.Riflessivi.pack().items;
+        var itemNow = function () { return h.itemNow(items); };
+
+        ok($("n-all").textContent === "(" + items.length + ")", "rifl start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelectorAll(".pane").length === 3, "rifl start: 3 reference panes");
+        ok(d.querySelector("h1").textContent === "Riflessivi e verbi come piacere (Reflexive Verbs and Verbs Like Piacere)", "rifl title: " + d.querySelector("h1").textContent);
+        d.querySelector('input[name="filter"][value="refl"]').click();
+        ok($("n-all").textContent === "(" + items.filter(function (i) { return i.kind === "refl"; }).length + ")", "rifl filter reflexive: " + $("n-all").textContent);
+
+        h.count(1);
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.kind === "refl", "rifl quiz: reflexive phrase shown: " + (first && first.prompt));
+        ok(!vis("tag") && !vis("show-translation"), "rifl quiz: no tag, no translation button");
+        var verbButton = $("phrase").querySelector("button.noun");
+        verbButton.click();
+        ok(verbButton.nextElementSibling.textContent === " → " + first.verb, "rifl quiz: infinitive on click: " + verbButton.nextElementSibling.textContent);
+
+        // The right answer with a wrong pronoun: the pronoun red as a whole.
+        var wrong = first.pronoun === "vi" ? "ci" : "vi";
+        type(first.answer.replace(new RegExp("^" + first.pronoun + " "), wrong + " "));
+        $("check").click();
+        var red = Array.prototype.filter.call($("marked").children, function (s) { return s.className === "bad"; }).map(function (s) { return s.textContent; }).join("");
+        ok(red === wrong, "rifl wrong: the wrong pronoun is red as a whole (red: '" + red + "' in '" + first.answer + "')");
+        ok($("breakdown").textContent.indexOf(first.pronoun + " (") !== -1, "rifl wrong: breakdown " + $("breakdown").textContent);
+        ok(vis("notes") && $("notes").textContent.indexOf("Reflexive verbs") !== -1, "rifl wrong: the note on reflexive verbs");
+        $("next").click();
+
+        var guard = 0;
+        while (vis("screen-quiz") && guard++ < 5) {
+          var withSubject = itemNow().accepted[1];   // the answer with its subject pronoun ("io mi lavo …")
+          type(withSubject);
+          ok($("answer").className === "correct" && /^(io|tu|lui|lei|noi|voi|loro) /.test(withSubject), "rifl right: accepted with the subject pronoun: " + withSubject);
+          $("next").click();
+        }
+        ok(vis("screen-result") && $("score").textContent === "67%", "rifl result: " + $("score").textContent);
+
+        // Verbs like piacere: the stressed form is accepted.
+        h.toStart();
+        d.querySelector('input[name="filter"][value="ind"]').click();
+        h.count(1);
+        $("start").click();
+        var ind = itemNow();
+        var stressed = ind.accepted.filter(function (a) { return a.indexOf("a ") === 0; })[0];
+        type(stressed);
+        ok(ind.kind === "ind" && $("answer").className === "correct", "rifl piacere: stressed form accepted: " + stressed);
+        ok(JSON.parse(w.localStorage.getItem(RIFL_KEY)).points[w.Core.Progress.dayKey(Date.now())] === 3, "rifl saved: 3 points under its own key");
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "rifl layout: no horizontal scroll at 390px");
+        $("stop").click();
+      } catch (e) { return finish(e); }
+
       load("../trainers/articoli/index.html", articoli);
     }
 
@@ -511,7 +624,7 @@
       var frame = w.frameElement;
       frame.onload = function () {
         var where = frame.contentWindow.location.pathname;
-        ok(/\/index\.html$/.test(where) && where.indexOf("/trainers/") === -1 && frame.contentDocument.querySelectorAll(".trainer-link").length === 4,
+        ok(/\/index\.html$/.test(where) && where.indexOf("/trainers/") === -1 && frame.contentDocument.querySelectorAll(".trainer-link").length === 6,
           "result: 'Main page' opened the list of trainers (" + where + ")");
         landing();
       };
@@ -523,8 +636,8 @@
       load("../index.html", function (w2, d2) {
         try {
           var links = d2.querySelectorAll(".trainer-link");
-          ok(d2.getElementById("today-points").textContent === "16", "landing: total points today " + d2.getElementById("today-points").textContent);
-          ok(links.length === 4, "landing: 4 trainer cards");
+          ok(d2.getElementById("today-points").textContent === "21", "landing: total points today " + d2.getElementById("today-points").textContent);
+          ok(links.length === 6, "landing: 6 trainer cards");
           ok(links[1].querySelector(".trainer-title .title-en").textContent === "(Prepositions)", "landing: English name on the card");
           var info = d2.getElementById("how-it-works");
           ok(info && !info.open, "landing: 'How training works' collapsed by default");
@@ -535,7 +648,9 @@
           ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
           ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 3/.test(links[1].textContent), "landing: Preposizioni card with points");
           ok(links[2].getAttribute("href") === "trainers/coniugazione/index.html" && /Today: 4/.test(links[2].textContent), "landing: Coniugazione card with points");
-          ok(links[3].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[3].textContent), "landing: Articoli card with points");
+          ok(links[3].getAttribute("href") === "trainers/irregolari/index.html" && /Today: 2/.test(links[3].textContent), "landing: Irregolari card with points");
+          ok(links[4].getAttribute("href") === "trainers/riflessivi/index.html" && /Today: 3/.test(links[4].textContent), "landing: Riflessivi card with points");
+          ok(links[5].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[5].textContent), "landing: Articoli card with points");
         } catch (e) { return finish(e); }
         settingsOff();
       });
@@ -577,7 +692,7 @@
           try {
             var total = d2.getElementById("today-points");
             ok(total && total.closest("[hidden]"), "points off: landing hides today's points");
-            ok(d2.querySelectorAll(".trainer-link").length === 4 && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
+            ok(d2.querySelectorAll(".trainer-link").length === 6 && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
             ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden, "postpone off: 'How training works' explains only Learned");
             finish();
           } catch (e) { finish(e); }

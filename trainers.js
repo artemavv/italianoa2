@@ -25,6 +25,20 @@ globalThis.TRAINERS = [
     text: "Regular verbs in the present tense: You write → scrivi."
   },
   {
+    title: "Coniugazione (Presente Irregolare)",
+    titleEn: "Irregular Present Tense",
+    href: "trainers/irregolari/index.html",
+    storageKey: "irregolari.progress.v1",
+    text: "Irregular verbs in the present tense: You come → vieni."
+  },
+  {
+    title: "Riflessivi e verbi come piacere",
+    titleEn: "Reflexive Verbs and Verbs Like Piacere",
+    href: "trainers/riflessivi/index.html",
+    storageKey: "riflessivi.progress.v1",
+    text: "Reflexive verbs and verbs like piacere: I wash my hands → mi lavo le mani; I need a pen → mi serve una penna."
+  },
+  {
     title: "Articoli",
     titleEn: "Articles",
     href: "trainers/articoli/index.html",

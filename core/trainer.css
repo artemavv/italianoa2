@@ -349,6 +349,9 @@ button.choice.chosen { box-shadow: 0 0 0 2px var(--text); }
 .pane thead th { color: var(--muted); font-weight: 600; }
 .pane tbody th { white-space: nowrap; }
 .pane table.grid th, .pane table.grid td { text-align: center; padding: 6px 4px; }
+/* A heading row inside a table ("Modal verbs" in the irregular verbs' table). */
+.pane tr.group th { padding-top: 14px; text-align: left; color: var(--accent); font-weight: 700; }
+.pane table.conjugations tbody th { text-align: left; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

@@ -139,6 +139,64 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
     if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
 }
 
+// Irregolari reference tables: the conjugation table shows exactly the
+// forms of every base verb (not the compounds), the compounds pane lists
+// every compound under its base, the verb list has every verb.
+{
+  require(path.join(ROOT, "trainers", "irregolari", "data.js"));
+  const I = require(path.join(ROOT, "trainers", "irregolari", "pack.js"));
+  const verbs = I.resolve();
+  const html = read("trainers/irregolari/index.html");
+  const table = (html.match(/<table class="grid conjugations">([\s\S]*?)<\/table>/) || [])[1] || "";
+  const rows = {};
+  for (const m of table.matchAll(/<tr><th scope="row">(\w+)<\/th>(.*?)<\/tr>/g)) rows[m[1]] = (m[2].match(/<td>(.*?)<\/td>/g) || []).map((c) => c.replace(/<[^>]+>/g, ""));
+  for (const v of verbs.filter((x) => !x.like)) {
+    if (!rows[v.v]) fail(`conjugation table lacks ${v.v}`);
+    else if (rows[v.v].join(" ") !== v.forms.join(" ")) fail(`conjugation table, ${v.v}: ${rows[v.v].join(" ")} should be ${v.forms.join(" ")}`);
+  }
+  if (Object.keys(rows).length !== verbs.filter((x) => !x.like).length) fail("conjugation table: a row for a verb that is not a base verb of the data");
+  const pane = (title) => { const s = html.indexOf("<summary>" + title); return s < 0 ? "" : html.slice(s, html.indexOf("</details>", s)); };
+  for (const v of verbs.filter((x) => x.like)) {
+    const row = pane("Compound verbs").match(new RegExp(`<th scope="row">${v.like}</th><td>(.*?)</td>`));
+    if (!row || !row[1].includes(`<em>${v.v}</em>`)) fail(`compounds pane lacks ${v.v} under ${v.like}`);
+  }
+  for (const v of verbs) if (!pane("The verbs of this trainer").includes(`<em>${v.v}</em> (${v.inf || v.en[0]})`)) fail(`verb list lacks ${v.v}`);
+  for (const s of ["Conjugation tables", "Patterns", "Compound verbs", "The verbs of this trainer"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
+// Riflessivi reference tables: the pronouns table agrees with the pack's
+// pronouns, the verb tables show exactly the forms of the data.
+{
+  require(path.join(ROOT, "trainers", "riflessivi", "data.js"));
+  const R = require(path.join(ROOT, "trainers", "riflessivi", "pack.js"));
+  const D = globalThis.RIFLESSIVI_DATA;
+  const html = read("trainers/riflessivi/index.html");
+  const table = (cls) => (html.match(new RegExp(`<table class="[^"]*${cls}[^"]*">([\\s\\S]*?)</table>`)) || [])[1] || "";
+  const rows = (cls) => {
+    const out = {};
+    for (const m of table(cls).matchAll(/<tr><th scope="row">([^<]+)<\/th>(.*?)<\/tr>/g)) out[m[1]] = (m[2].match(/<td>(.*?)<\/td>/g) || []).map((c) => c.replace(/<[^>]+>/g, ""));
+    return out;
+  };
+  const subjects = { io: "I", tu: "you", lui: "he", lei: "she", noi: "we", voi: "y'all", loro: "they" };
+  const lavarsi = D.verbs.lavarsi.forms, person = { io: 0, tu: 1, lui: 2, lei: 2, noi: 3, voi: 4, loro: 5 };
+  const pron = rows("pronouns");
+  for (const [row, en] of Object.entries(subjects)) {
+    const s = R.BY_SUBJECT[en];
+    const expected = [s.refl + " " + lavarsi[person[row]], s.ind + " piace", s.stressed + " piace"];
+    if (JSON.stringify(pron[row]) !== JSON.stringify(expected)) fail(`pronouns table, ${row}: ${pron[row]} should be ${expected.join(", ")}`);
+  }
+  const refl = rows("reflexive"), ind = rows("like-piacere");
+  for (const [v, verb] of Object.entries(D.verbs)) {
+    if (verb.forms) {
+      const expected = verb.forms.map((f, i) => ["mi", "ti", "si", "ci", "vi", "si"][i] + " " + f).join(", ");
+      if (!refl[v] || refl[v][0] !== expected) fail(`reflexive verbs table, ${v}: ${refl[v]} should be ${expected}`);
+    } else if (!ind[v] || ind[v].join() !== [verb.sg, verb.pl].join()) fail(`verbs like piacere table, ${v}: ${ind[v]} should be ${verb.sg}, ${verb.pl}`);
+  }
+  for (const s of ["Pronouns", "Reflexive verbs", "Verbs like piacere"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
 // Articoli reference tables: every cell's article is the one the pack's
 // rules give for that gender, number and noun (definite and indefinite).
 {
@@ -204,6 +262,19 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
   const conjRows = buildCsv(conj).split("\r\n").filter(Boolean);
   assert.strictEqual(conjRows.length, conj.items.length + 1);
   assert.ok(conjRows.some((r) => r.startsWith("You write,,scrivi,\"Verbs in -ere")));
+
+  // Irregolari: one row per verb and person, alternatives joined.
+  const irr = loadPack("irregolari");
+  const irrRows = buildCsv(irr).split("\r\n").filter(Boolean);
+  assert.strictEqual(irrRows.length, irr.items.length + 1);
+  assert.ok(irrRows.some((r) => r.startsWith("You come,,vieni,")));
+  assert.ok(irrRows.some((r) => r.startsWith("I must,,devo / debbo,")));
+
+  // Riflessivi: one row per phrase and person.
+  const rifl = loadPack("riflessivi");
+  const riflRows = buildCsv(rifl).split("\r\n").filter(Boolean);
+  assert.strictEqual(riflRows.length, rifl.items.length + 1);
+  assert.ok(riflRows.some((r) => r.startsWith("I wash my hands,,mi lavo le mani,")));
 
   // Articoli: one row per noun and number, with the translation.
   const art = loadPack("articoli");
