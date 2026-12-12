@@ -23,13 +23,6 @@
     var title = document.createElement("span");
     title.className = "trainer-title";
     title.textContent = t.title;
-    if (t.titleEn) {
-      var en = document.createElement("span");
-      en.className = "title-en";
-      en.textContent = "(" + t.titleEn + ")";
-      title.appendChild(document.createTextNode(" "));
-      title.appendChild(en);
-    }
     var text = document.createElement("span");
     text.className = "trainer-text";
     text.textContent = t.text;
@@ -47,7 +40,8 @@
 
   document.getElementById("today-points").textContent = total;
   if (!points) document.getElementById("today-points").parentNode.hidden = true;
-  // "How training works": the spaced-repetition point, or only "Learned".
+  // "How training works": the spaced-repetition point, or "Learned" and the hotkeys.
   document.getElementById("how-postpone").hidden = !postpone;
   document.getElementById("how-learned").hidden = postpone;
+  document.getElementById("how-hotkeys").hidden = postpone;   // the spaced-repetition point lists the hotkeys
 })();

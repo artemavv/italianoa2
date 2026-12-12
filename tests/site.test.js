@@ -8,10 +8,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 require(path.join(ROOT, "trainers.js"));
 const TRAINERS = globalThis.TRAINERS;
 
-// Local scripts and stylesheets of a page, in order (cache-busting ?v= stripped).
+// Local scripts, stylesheets and images of a page, in order (cache-busting ?v= stripped).
 function assets(rel) {
   const html = read(rel), out = [];
-  const re = /<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g;
+  const re = /<(?:script[^>]*\ssrc|link[^>]*\shref|img[^>]*\ssrc)="([^"]+)"/g;
   let m;
   while ((m = re.exec(html))) if (!/^(https?:)?\/\//.test(m[1])) out.push(m[1].replace(/\?.*$/, ""));
   return out;
@@ -58,8 +58,7 @@ for (const t of TRAINERS) {
   const pack = read(dir + "/pack.js");
   if (!pack.includes(`storageKey: "${t.storageKey}"`)) fail(`trainers.js: storageKey of ${t.title} differs from its pack`);
   if (!t.title || !t.text) fail(`trainers.js: ${t.href} needs a title and a text`);
-  for (const field of ["title", "titleEn"])
-    if (!pack.includes(`${field}: "${t[field]}"`)) fail(`trainers.js: ${field} of ${t.title} differs from its pack`);
+  if (!pack.includes(`title: "${t.title}"`)) fail(`trainers.js: title of ${t.title} differs from its pack`);
 }
 const keys = TRAINERS.map((t) => t.storageKey);
 if (new Set(keys).size !== keys.length) fail("trainers.js: two trainers share a storage key");
@@ -69,7 +68,7 @@ for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key
 // "How to answer" boxes do not repeat them.
 {
   const home = read("index.html");
-  for (const topic of ["Spaced repetition", "Mistakes come back", "Red and green letters", "accepted at once", "Accents matter", "Translations"])
+  for (const topic of ["Spaced repetition", "re-do your mistakes", "Red and green letters", "Auto-accept", "Note the accents", "Translated words"])
     if (!home.includes(topic)) fail(`index.html: "How training works" lacks "${topic}"`);
   for (const t of TRAINERS) {
     const howTo = read(path.dirname(t.href) + "/pack.js").match(/var HOW_TO =([\s\S]*?);\n/);

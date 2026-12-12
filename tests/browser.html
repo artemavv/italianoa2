@@ -496,7 +496,7 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "rifl start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "rifl start: 3 reference panes");
-        ok(d.querySelector("h1").textContent === "Riflessivi e verbi come piacere (Reflexive Verbs and Verbs Like Piacere)", "rifl title: " + d.querySelector("h1").textContent);
+        ok(d.querySelector("h1").textContent === "Verbi riflessivi (Reflexive Verbs)", "rifl title: " + d.querySelector("h1").textContent);
         d.querySelector('input[name="filter"][value="refl"]').click();
         ok($("n-all").textContent === "(" + items.filter(function (i) { return i.kind === "refl"; }).length + ")", "rifl filter reflexive: " + $("n-all").textContent);
 
@@ -638,13 +638,23 @@
           var links = d2.querySelectorAll(".trainer-link");
           ok(d2.getElementById("today-points").textContent === "21", "landing: total points today " + d2.getElementById("today-points").textContent);
           ok(links.length === 6, "landing: 6 trainer cards");
-          ok(links[1].querySelector(".trainer-title .title-en").textContent === "(Prepositions)", "landing: English name on the card");
+          var cardTitle = links[1].querySelector(".trainer-title");
+          var accent = d2.createElement("span");
+          accent.style.color = "var(--accent)";
+          d2.body.appendChild(accent);
+          ok(cardTitle.textContent === "Preposizioni" && w2.getComputedStyle(cardTitle).color === w2.getComputedStyle(accent).color, "landing: card title in blue, without English name: " + cardTitle.textContent);
+          accent.remove();
+          var h1 = d2.querySelector("h1"), level = h1.querySelector(".level");
+          ok(h1.textContent === "Italiano → A2" && w2.getComputedStyle(h1).textAlign === "center", "landing: title 'Italiano → A2', centred");
+          ok(level && level.textContent === "A2" && w2.getComputedStyle(level).color !== w2.getComputedStyle(h1).color && /^rgb\(46, 158, 79\)$|^rgb\(67, 184, 104\)$/.test(w2.getComputedStyle(level).color), "landing: A2 in green: " + (level && w2.getComputedStyle(level).color));
           var info = d2.getElementById("how-it-works");
-          ok(info && !info.open, "landing: 'How training works' collapsed by default");
+          ok(info && info.tagName === "SECTION" && !info.querySelector("summary") && info.querySelector("h2").textContent === "How training works", "landing: 'How training works' always shown, not collapsible");
+          ok(w2.getComputedStyle(info).backgroundColor === "rgb(251, 245, 234)", "landing: 'How training works' on the notes' #fbf5ea");
           ok(info && info.compareDocumentPosition(d2.getElementById("trainer-list")) & w2.Node.DOCUMENT_POSITION_PRECEDING, "landing: 'How training works' under the list");
-          info.querySelector("summary").click();
           var shown = Array.prototype.filter.call(info.querySelectorAll("li"), function (li) { return !li.hidden; });
-          ok(info.open && shown.length === 6 && shown[0].offsetHeight > 0 && /^Spaced repetition/.test(shown[0].textContent), "landing: 'How training works' opens, 6 points");
+          ok(shown.length === 6 && shown[0].offsetHeight > 0 && /^Red and green letters/.test(shown[0].textContent) && /^Spaced repetition/.test(shown[1].textContent), "landing: 'How training works' shows 6 points");
+          var tIcon = shown[5].querySelector(".inline-icon");
+          ok(/^Translated words/.test(shown[5].textContent) && tIcon && tIcon.offsetWidth === tIcon.offsetHeight && tIcon.offsetWidth > 0 && tIcon.querySelector("svg"), "landing: translation icon (square) in the last point");
           ok(links[0].getAttribute("href") === "trainers/pronomi/index.html" && /Today: 4/.test(links[0].textContent), "landing: Pronomi card with points");
           ok(links[1].getAttribute("href") === "trainers/preposizioni/index.html" && /Today: 3/.test(links[1].textContent), "landing: Preposizioni card with points");
           ok(links[2].getAttribute("href") === "trainers/coniugazione/index.html" && /Today: 4/.test(links[2].textContent), "landing: Coniugazione card with points");
@@ -693,7 +703,9 @@
             var total = d2.getElementById("today-points");
             ok(total && total.closest("[hidden]"), "points off: landing hides today's points");
             ok(d2.querySelectorAll(".trainer-link").length === 6 && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
-            ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden, "postpone off: 'How training works' explains only Learned");
+            ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden && !d2.getElementById("how-hotkeys").hidden, "postpone off: 'How training works' explains Learned and its hotkeys");
+            var lIcon = d2.querySelector("#how-learned .inline-icon");
+            ok(lIcon && lIcon.offsetWidth > 0 && lIcon.offsetWidth === lIcon.offsetHeight && lIcon.getAttribute("aria-label") === "Learned", "postpone off: checkbox icon in the Learned point");
             finish();
           } catch (e) { finish(e); }
         });

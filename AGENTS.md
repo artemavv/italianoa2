@@ -58,6 +58,7 @@ Plain static pages: HTML, CSS and vanilla JavaScript. No build step, no dependen
 
 ```
 index.html, home.js     landing page: list of trainers, today's points, "How training works"
+notepad.png             the picture at the top of the landing page
 config.js               site settings (SITE_CONFIG): points, postponing, exercise settings
 trainers.js             the list of trainers (title, page, storage key, description)
 core/                   shared by all trainers
@@ -102,7 +103,7 @@ Scripts on a trainer page load in this order: `config.js`, `core/settings.js`, `
 
 ## Trainer behaviour (core, same for every trainer)
 
-- **Landing page:** the trainers with today's points, and a collapsible "How training works" box (collapsed by default) explaining the features common to all trainers: spaced repetition and hotkeys, repeats of mistakes, red/green letters, instant acceptance, accents, translations. A trainer's "How to answer" popup covers only what is specific to it; the tests check it does not repeat the general points.
+- **Landing page:** a centred picture (`notepad.png`), the centred title "Italiano → A2" (A2 in green), the trainers (Italian name in blue, a short description without examples) with today's points, and a "How training works" box (always shown, not collapsible, on the background of the trainers' notes) explaining the features common to all trainers: red/green letters, spaced repetition and hotkeys, repeats of mistakes, instant acceptance, accents, translations (with small square copies of the translate icon, and of the Learned icon in the "Mark as Learned" point). Its text is written in `index.html`. A trainer's "How to answer" popup covers only what is specific to it; the tests check it does not repeat the general points.
 - **Start screen:** today's points, the choices: study set (all non-learned / only postponed / only due for a repeat; counts shown, empty sets disabled), number of phrases (a slider from 5 to 25, default 7, its value shown next to the label; when the chosen set has fewer phrases, the run takes them all and the label says "only N left") and the trainer's own filter (Pronomi: Mixed / Direct / Indirect / Combined; Preposizioni: Mixed / Infinitive only / Present tense only; Coniugazione: Mixed / -are / -ere / -ire verbs; Irregolari: Mixed / Essential / Modal / -go verbs / Contracted / Vowel change / Other; Riflessivi: Mixed / Reflexive verbs / Verbs like piacere; Articoli has two: Article Mixed / Definite only / Indefinite only and Number Mixed / Singular only / Plural only; an item must match both; hidden with `exercise_settings: false`, see Site settings), and the trainer's options if it has any (see Answer checking). Button: Start (centred), and under it the overall progress (learned phrases, correct answers, mistakes).
 - **Top bar** (every trainer screen): square gray icon buttons in the card's corners. Top left: ← back to the list of trainers (`homeHref`). Top right: a green "?" (How to answer, on every screen), then, on the start screen only, an eye (See all phrases) and an eraser (Reset progress: asks for confirmation, also erases points; start-screen options are kept), and during a run a red ✕ (Stop). In the middle, after a right answer: a big green check mark. Each icon button has its name as tooltip and screen-reader label.
 - **How to answer:** the "?" button opens a modal popup with the trainer's `howTo` text and a Close button under it (Esc or a click outside also close it; focus returns to "?"). While it is open, the answer hotkeys do nothing.
@@ -120,7 +121,7 @@ Scripts on a trainer page load in this order: `config.js`, `core/settings.js`, `
 `config.js` sets `SITE_CONFIG` for the landing page and every trainer (each page loads it first, then `core/settings.js`, which reads it: `Core.Settings.on(name)`). Every setting is on unless set to `false`; a missing file or key means on. After editing it, run `node tools/stamp.js`.
 
 - `points: false`: no points are counted, and "Today's points" disappears from the landing page, the trainer cards and the start screens. Points saved earlier are kept and show again when it is set back to `true`; answers still count in the statistics.
-- `postpone: false`: after an answer only **Learned** is offered (hotkeys `1` / `2` / `3` do nothing); the start screen hides the Study choice (all non-learned phrases are studied), the list has no Postponed / Due filter, statuses show no repeat date, and due phrases no longer go first in a run. The landing page's "Spaced repetition" point is replaced by a "Learned phrases" one. Saved repeat dates are kept and count again when it is set back to `true`.
+- `postpone: false`: after an answer only **Learned** is offered (hotkeys `1` / `2` / `3` do nothing); the start screen hides the Study choice (all non-learned phrases are studied), the list has no Postponed / Due filter, statuses show no repeat date, and due phrases no longer go first in a run. The landing page's "Spaced repetition" point is replaced by "Mark as Learned" and "Hotkeys" ones. Saved repeat dates are kept and count again when it is set back to `true`.
 - `exercise_settings: false`: the start screen shows none of the trainer's own filters (Mixed / Direct / …, Mixed / Infinitive only / …, Article and Number, …) and every run is "Mixed": all items of the trainer. The other start-screen choices (Study set, number of phrases, Checking, Answering) stay.
 
 ## Points and saved progress
@@ -195,7 +196,7 @@ The tests check: compounds against hand-written forms (and their alternatives, f
 
 ## Riflessivi data (`trainers/riflessivi/data.js`)
 
-Reflexive verbs (*mi lavo le mani*) and verbs like *piacere* (*mi piace la pizza*, *mi serve una penna*) in the present tense (sets `RIFLESSIVI_DATA`); title "Riflessivi e verbi come piacere", English name "Reflexive Verbs and Verbs Like Piacere", storage key `riflessivi.progress.v1`. The user sees an English phrase and types the Italian. (Requested as "passive verbs"; the real passive voice, *viene mangiato*, is not part of it.)
+Reflexive verbs (*mi lavo le mani*) and verbs like *piacere* (*mi piace la pizza*, *mi serve una penna*) in the present tense (sets `RIFLESSIVI_DATA`); title "Verbi riflessivi", English name "Reflexive Verbs", storage key `riflessivi.progress.v1`. The user sees an English phrase and types the Italian. (Requested as "passive verbs"; the real passive voice, *viene mangiato*, is not part of it.)
 
 - `verbs`: by infinitive. A reflexive verb (`-rsi`): `forms` (the six forms without the pronoun), optional `alt` by person (`sedersi`: *seggo*), `irregular: true` when the forms are not the regular ones (`sedersi`, `farsi`), `isc: true` for -isc- verbs. A verb like piacere: `sg` / `pl` (*piace* / *piacciono*).
 - `phrases`: `{ kind: "refl" | "ind", v, en, ev, it, itAlt?, n?, enPl?, tags?, id? }`. `en` is filled per person: `{S}` subject, `{V}` the English verb `ev` (conjugated as in `core/subjects.js`; `["are", "is", "am"]` for "be"), `{P}` possessive (*y'all's* when the phrase has no `{S}`), `{O}` object pronoun, `[words]` the verb as written ("My head [hurts]"). `{V}` and `[words]` become the button that reveals the infinitive. `enPl`: English for plural subjects ("Our heads hurt"). `it`: the Italian after the verb (may be empty), `itAlt`: other correct Italian for it (accepted, not shown). `n` (like piacere only): `sg` / `pl`, the number of the thing, which the verb agrees with.
@@ -220,9 +221,9 @@ The tests check: every definite article in the data agrees with the rules in `pa
 ## Adding a trainer
 
 1. Create `trainers/<name>/` with `data.js` (sets a global with the data), `pack.js` and `index.html`. Copy the Pronomi files as a starting point.
-2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown in blue in parentheses after the title), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `notesFor`, `breakdownFor`, `wholeWordsFor`, `waitForCheck`, `choices`, `homeHref` (default `"../../index.html"`). Shared helpers: `Core.Trainer.choice(legend, table, field)` and `Core.Trainer.tagFrom(table, field)` build a "Mixed / X only" filter and the tag from one table of categories (`{ key: { label, tag, cls } }`); `Core.Text.notesByTags(notes, item.tags)` picks the notes for tag-based notes (a pattern ending in `*` matches by prefix); `Core.Subjects` gives the subjects for conjugated phrases. Export `{ pack }` via `module.exports` (used by the tools and tests) and end the file with `Core.Trainer.mount(pack)` (starts the trainer in the browser, does nothing in Node).
+2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown in blue in parentheses after the title on the trainer's page; the list of trainers shows only `title`), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `notesFor`, `breakdownFor`, `wholeWordsFor`, `waitForCheck`, `choices`, `homeHref` (default `"../../index.html"`). Shared helpers: `Core.Trainer.choice(legend, table, field)` and `Core.Trainer.tagFrom(table, field)` build a "Mixed / X only" filter and the tag from one table of categories (`{ key: { label, tag, cls } }`); `Core.Text.notesByTags(notes, item.tags)` picks the notes for tag-based notes (a pattern ending in `*` matches by prefix); `Core.Subjects` gives the subjects for conjugated phrases. Export `{ pack }` via `module.exports` (used by the tools and tests) and end the file with `Core.Trainer.mount(pack)` (starts the trainer in the browser, does nothing in Node).
 3. In `index.html`, load the scripts in the order given above and put the reference tables in `<section class="panes">` under `<main class="card" id="trainer">`.
-4. Add the trainer to `trainers.js` (same `storageKey`, `title` and `titleEn` as the pack).
+4. Add the trainer to `trainers.js` (same `storageKey` and `title` as the pack).
 5. Add `tests/<name>.test.js` for its data, run `node tools/stamp.js`, then `node tests/run.js`.
 
 ## Running locally
@@ -259,7 +260,7 @@ After changing any `.js` or `.css` file, run `node tools/stamp.js`. It appends a
 
 Copy these to any static host (GitHub Pages, Netlify, nginx/Apache folder, S3, ...), keeping the folder structure:
 
-`index.html`, `home.js`, `trainers.js`, `config.js`, `core/`, `trainers/`
+`index.html`, `home.js`, `trainers.js`, `config.js`, `notepad.png`, `core/`, `trainers/`
 
 Do not deploy `tests/`, `tools/`, `Preposizioni_Codebase/`, `*.csv` or the `.md` files. Before every deploy run `node tools/stamp.js`, then `node tests/run.js`.
 

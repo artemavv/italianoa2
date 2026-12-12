@@ -4,35 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Italian Trainers</title>
-  <link rel="stylesheet" href="core/trainer.css?v=cab467ce">
+  <link rel="stylesheet" href="core/trainer.css?v=12c44bc7">
 </head>
 <body>
   <div class="page">
   <main class="card">
-    <h1>Italiano</h1>
+    <img class="home-logo" src="notepad.png" width="96" height="96" alt="">
+    <h1 class="home-title">Italiano <span class="arrow">→</span> <span class="level">A2</span></h1>
     <p class="lead">Short typing exercises for Italian grammar (A2). Pick a trainer.</p>
     <p class="today">Today's points: <strong id="today-points">0</strong></p>
     <ul id="trainer-list" class="trainer-list"></ul>
 
-    <details class="notes how-to home-info" id="how-it-works">
-      <summary>How training works</summary>
+    <section class="notes home-info" id="how-it-works">
+      <h2>How training works</h2>
       <ul>
-        <li id="how-learned" hidden><strong>Learned phrases.</strong> After each answer, mark the phrase <strong>Learned</strong> when you know it: it is never asked again. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>Enter</kbd> next phrase. Progress is saved in this browser, separately for each trainer.</li>
-        <li id="how-postpone"><strong>Spaced repetition.</strong> After each answer, mark the phrase <strong>Learned</strong> (it is never asked again) or <strong>Repeat in 1, 3 or 5 days</strong>. Phrases due for a repeat come first in the next run, and the start screen can offer only postponed or only due ones. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> repeat in 1 / 3 / 5 days, <kbd>Enter</kbd> next phrase. Progress is saved in this browser, separately for each trainer.</li>
-        <li><strong>Mistakes come back.</strong> A phrase answered wrongly is asked twice more in the same run: right after the next phrase, and again a few phrases later.</li>
-        <li><strong>Red and green letters.</strong> After <strong>Check</strong>, your answer is shown letter by letter: <span class="demo ok">green</span> letters are right, <span class="demo bad">red</span> ones are wrong or extra, and a red <span class="demo missing">_</span> marks a missing letter. The correct answer and short notes on the rule follow.</li>
-        <li><strong>Correct answers are accepted at once.</strong> As soon as what you type is right, the field turns green; no need to press Check. (A trainer may offer to accept answers only after Enter or Check instead.)</li>
-        <li><strong>Accents matter.</strong> <em>dà</em> ≠ <em>da</em>, <em>è</em> ≠ <em>e</em>: use the accent buttons under the field. Capital letters, extra spaces and a final full stop or question mark don't matter.</li>
-        <li><strong>Translations.</strong> A word with a dotted underline in a question is clickable: click it to see its translation. Where a trainer has a <strong>Show translation</strong> button, it shows the whole sentence in English (it also appears after you answer).</li>
+        <li><strong>Red and green letters</strong>: After pressing <strong>Check</strong> button, your answer will be evaluated letter by letter: <span class="demo ok">green</span> letters are correct, <span class="demo bad">red</span> ones are incorrect. A red <span class="demo missing">_</span> mark will be shown in place of a missing letter.</li>
+        <li id="how-learned" hidden><strong>Mark as "Learned"</strong>: After each answer, you can click the button <span class="nowrap"><span class="inline-icon" role="img" aria-label="Learned" title="Learned"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 12l3 3 5-6"/></svg></span> <em>Learned</em></span>, and the phrase will drop out of the training set.</li>
+        <li id="how-hotkeys" hidden><strong>Hotkeys</strong>: after an answer you can press <kbd>E</kbd> to mark as learned, or <kbd>Enter</kbd> for the next phrase.</li>
+        <li id="how-postpone"><strong>Spaced repetition</strong>: After each answer, mark the phrase <strong>Learned</strong> (it is never asked again) or <strong>Repeat in 1, 3 or 5 days</strong>. Phrases due for a repeat come first in the next run, and the start screen can offer only postponed or only due ones. Hotkeys after an answer: <kbd>E</kbd> learned, <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> repeat in 1 / 3 / 5 days, <kbd>Enter</kbd> next phrase. Progress is saved in this browser, separately for each trainer.</li>
+        <li><strong>You need to re-do your mistakes</strong>: When a phrase is answered incorrectly, it will be asked again in the same run: right after the next phrase, and second time a few phrases later.</li>
+        <li><strong>Auto-accept a correct answer</strong>: As soon as you type right answer, it is immediately accepted, no need to press Check. (A trainer may offer an option to disable this feature)</li>
+        <li><strong>Note the accents</strong>: <em>dà</em> ≠ <em>da</em>, <em>è</em> ≠ <em>e</em>: use the accent buttons under the field. Capital letters, extra spaces and a final full stop or question mark don't matter.</li>
+        <li><strong>Translated words</strong>: A word with a dotted underline in a question is clickable. Click it to see its translation. Some trainers also have a <span class="nowrap"><span class="inline-icon" role="img" aria-label="Show translation" title="Show translation"><svg class="icon" viewBox="0 0 24 24"><path d="M3 5h10"/><path d="M8 3v2"/><path d="M5 9c1.5 3 4 5 6 6"/><path d="M11 5c-1 4-3.5 8-7 10"/><path d="M13 21l4.5-10 4.5 10"/><path d="M14.5 18h6"/></svg></span> button</span>, it shows the whole sentence in English.</li>
       </ul>
-    </details>
+    </section>
   </main>
   </div>
 
   <script src="config.js?v=a65b5b43"></script>
   <script src="core/settings.js?v=b2399a5e"></script>
   <script src="core/progress.js?v=403fc13e"></script>
-  <script src="trainers.js?v=cfe0eed9"></script>
-  <script src="home.js?v=283fe8a0"></script>
+  <script src="trainers.js?v=fc656671"></script>
+  <script src="home.js?v=21d0bd1d"></script>
 </body>
 </html>

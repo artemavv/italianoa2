@@ -151,8 +151,8 @@
   function pack(data) {
     data = data || root.RIFLESSIVI_DATA;
     return {
-      title: "Riflessivi e verbi come piacere",
-      titleEn: "Reflexive Verbs and Verbs Like Piacere",
+      title: "Verbi riflessivi",
+      titleEn: "Reflexive Verbs",
       lead: "Translate each English phrase into Italian, with a reflexive verb (mi lavo le mani) or a verb like piacere (mi piace la pizza).",
       howTo: HOW_TO,
       storageKey: "riflessivi.progress.v1",
