@@ -115,7 +115,16 @@
         var shortest = function (item) { return w.Core.Text.expandOptional(item.answer).pop(); };
 
         var en = d.querySelector("h1 .title-en");
-        ok(en && en.textContent === "(Pronouns)" && w.getComputedStyle(en).color !== w.getComputedStyle(d.querySelector("h1")).color, "title: English name in its own colour");
+        var h1 = d.querySelector("h1"), css = function (el, p) { return w.getComputedStyle(el)[p]; };
+        var probe = d.createElement("span");
+        probe.style.color = "var(--accent)"; d.body.appendChild(probe);
+        var accent = css(probe, "color");
+        probe.style.color = "var(--muted)";
+        var muted = css(probe, "color");
+        probe.remove();
+        ok(css(h1, "color") === accent, "title: the Italian name in blue (" + css(h1, "color") + ")");
+        ok(!en.classList.contains("own-line") && css(en, "display") === "inline", "title: a short title keeps the English name on its line");
+        ok(en && en.textContent === "(Pronouns)" && css(en, "color") === muted && parseFloat(css(en, "fontSize")) < parseFloat(css(h1, "fontSize")), "title: the English name smaller and gray (" + css(en, "fontSize") + " / " + css(h1, "fontSize") + ")");
         ok($("home") && $("home").getAttribute("href") === "../../index.html" && $("home").getAttribute("aria-label") === "All trainers", "top bar: square button back to the main page (default homeHref)");
         var corner = function (id) { var r = $(id).getBoundingClientRect(), c = d.querySelector(".card").getBoundingClientRect(); return { left: r.left - c.left, right: c.right - r.right, top: r.top - c.top, w: r.width, h: r.height }; };
         // The top bar keeps the card's side padding: its buttons line up with the content.
@@ -379,7 +388,7 @@
         ok($("n-all").textContent === "(" + items.length + ")", "conj start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "conj start: 3 reference panes");
         ok(!$("how-to").open && vis("how-to-open"), "conj start: 'How to answer' behind the '?' button");
-        ok(d.querySelector("h1").textContent === "Coniugazione (Presente Regolare) (Regular Present Tense)", "conj title: " + d.querySelector("h1").textContent);
+        ok(d.querySelector("h1").textContent === "Coniugazione (Presente Regolare) Regular Present Tense", "conj title: " + d.querySelector("h1").textContent);
         ok($("wait-check") && $("wait-check").checked, "conj start: 'only after Enter or Check' ticked by default");
         d.querySelector('input[name="filter"][value="ire"]').click();
         var ire = items.filter(function (i) { return i.conj === "ire"; });
@@ -446,7 +455,7 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "irr start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 4, "irr start: 4 reference panes");
-        ok(d.querySelector("h1").textContent === "Coniugazione (Presente Irregolare) (Irregular Present Tense)", "irr title: " + d.querySelector("h1").textContent);
+        ok(d.querySelector("h1").textContent === "Coniugazione (Presente Irregolare) Irregular Present Tense", "irr title: " + d.querySelector("h1").textContent);
         ok($("wait-check") && $("wait-check").checked, "irr start: 'only after Enter or Check' ticked by default");
         var rows = d.querySelectorAll("table.conjugations tbody tr:not(.group)");
         ok(rows.length > 30 && Array.prototype.some.call(rows, function (r) { return r.textContent === "esseresonoseièsiamosietesono"; }), "irr reference: conjugation table (" + rows.length + " verbs)");
@@ -557,7 +566,7 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "rp start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "rp start: 3 reference panes");
-        ok(d.querySelector("h1").textContent === "Verbi riflessivi (Passato Prossimo) (Reflexive Verbs: Past Tense)", "rp title: " + d.querySelector("h1").textContent);
+        ok(d.querySelector("h1").textContent === "Verbi riflessivi (Passato Prossimo) Reflexive Verbs: Past Tense", "rp title: " + d.querySelector("h1").textContent);
         d.querySelector('input[name="filter"][value="refl"]').click();
         ok($("n-all").textContent === "(" + items.filter(function (i) { return i.kind === "refl"; }).length + ")", "rp filter reflexive: " + $("n-all").textContent);
 
@@ -623,7 +632,13 @@
 
         ok($("n-all").textContent === "(" + items.length + ")", "lei start: all phrases counted " + $("n-all").textContent);
         ok(d.querySelectorAll(".pane").length === 3, "lei start: 3 reference panes");
-        ok(d.querySelector("h1").textContent === "Dare del Lei (Formal Address)", "lei title: " + d.querySelector("h1").textContent);
+        ok(d.querySelector("h1").textContent === "Dare del Lei Formal Address", "lei title: " + d.querySelector("h1").textContent);
+        var leiEn = d.querySelector("h1 .title-en");
+        ok(leiEn.classList.contains("own-line") && leiEn.getBoundingClientRect().top > d.querySelector("h1").getBoundingClientRect().top + 10 && leiEn.getBoundingClientRect().left - d.querySelector("h1").getBoundingClientRect().left < 1,
+          "lei title: more than two words, the English name on the second line");
+        ok(leiEn.textContent === "Formal Address" && d.querySelector("h1").textContent === "Dare del Lei Formal Address", "lei title: no brackets on the second line: " + d.querySelector("h1").textContent);
+        var lead = d.querySelector("#screen-start p.lead");
+        ok(/^"?Mebinac"?,/.test(w.getComputedStyle(lead).fontFamily) && /^(start|left)$/.test(w.getComputedStyle(lead).textAlign), "lei start: the intro line in Mebinac, aligned left (" + w.getComputedStyle(lead).textAlign + ")");
         d.querySelector('input[name="filter"][value="pron"]').click();
         ok($("n-all").textContent === "(" + items.filter(function (i) { return i.category === "pron"; }).length + ")", "lei filter pronouns: " + $("n-all").textContent);
 
@@ -776,6 +791,11 @@
           ok(h1.textContent === "Italiano → A2" && w2.getComputedStyle(h1).textAlign === "center", "landing: title 'Italiano → A2', centred");
           ok(level && level.textContent === "A2" && w2.getComputedStyle(level).color !== w2.getComputedStyle(h1).color && /^rgb\(46, 158, 79\)$|^rgb\(67, 184, 104\)$/.test(w2.getComputedStyle(level).color), "landing: A2 in green: " + (level && w2.getComputedStyle(level).color));
           var info = d2.getElementById("how-it-works");
+          var family = function (el) { return w2.getComputedStyle(el).fontFamily; };
+          ok(/^"?Noto Sans"?,/.test(family(d2.body)) && /^"?Noto Sans"?,/.test(family(d2.querySelector(".trainer-text"))), "landing: the text in Noto Sans (" + family(d2.body).slice(0, 30) + ")");
+          ok([d2.querySelector("h1"), d2.querySelector("h2"), d2.querySelector(".trainer-title")].every(function (el) { return /^"?Mebinac"?,/.test(family(el)); }), "landing: titles and headers in Mebinac");
+          var lead = d2.querySelector("p.lead");
+          ok(/^"?Mebinac"?,/.test(family(lead)) && w2.getComputedStyle(lead).textAlign === "center", "landing: the intro line in Mebinac, centred");
           // Phone width (the test's frames): one column. Desktop: two columns, a wider page.
           var box = function (el) { return el.getBoundingClientRect(); };
           ok(box(links[1]).top > box(links[0]).bottom && box(links[0]).width === box(links[1]).width, "landing, phone: trainers in one column");
@@ -803,7 +823,13 @@
           ok(links[6].getAttribute("href") === "trainers/lei/index.html" && /Today: 3/.test(links[6].textContent), "landing: Dare del Lei card with points");
           ok(links[7].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[7].textContent), "landing: Articoli card with points");
         } catch (e) { return finish(e); }
-        settingsOff();
+        // The font file loads (fonts load in the background, so wait for it).
+        Promise.all(["17px Mebinac", '17px "Noto Sans"', 'bold 17px "Noto Sans"', 'italic 17px "Noto Sans"', 'italic bold 17px "Noto Sans"'].map(function (f) {
+          return d2.fonts.load(f).then(function (faces) { return faces.length === 1 && d2.fonts.check(f); });
+        })).then(function (loaded) {
+          ok(loaded.every(Boolean), "landing: the font files load (Mebinac; Noto Sans regular, bold, italic, bold italic): " + loaded.join(", "));
+          settingsOff();
+        }, finish);
       });
     }
 

@@ -29,6 +29,10 @@ for (const page of pages) {
     if (!fs.existsSync(path.join(ROOT, resolve(page, ref)))) fail(`${page}: missing ${ref}`);
 }
 
+// Files the shared stylesheet loads (fonts) exist.
+for (const m of read("core/trainer.css").matchAll(/url\("?([^")]+)"?\)/g))
+  if (!/^(data:|https?:)/.test(m[1]) && !fs.existsSync(path.join(ROOT, "core", m[1]))) fail(`core/trainer.css: missing ${m[1]}`);
+
 // The site settings: config.js sets SITE_CONFIG; every page loads it first.
 {
   const before = globalThis.SITE_CONFIG;

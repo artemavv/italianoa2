@@ -70,7 +70,9 @@ core/                   shared by all trainers
                         helpers for packs (choice, tagFrom, mount)
   subjects.js           subjects of conjugated phrases (I, you, he / she, ...), shared by
                         Preposizioni, the two Coniugazione and the two Riflessivi trainers
-  trainer.css           shared styles (light and dark)
+  trainer.css           shared styles (light and dark); the fonts (--font, --title-font) are set here
+  fonts/                noto-sans-*.woff2 (text, with its licence noto-sans-OFL.txt),
+                        mebinac-regular.otf (titles and headers)
 trainers/pronomi/       the Pronomi trainer
   index.html            page shell + reference tables (direct, indirect, combined, word order)
   data.js               phrases and notes
@@ -123,6 +125,10 @@ Scripts on a trainer page load in this order: `config.js`, `core/settings.js`, `
 - **Repeats in a run:** a wrongly answered phrase comes back twice, 2 and 6 places later (clamped to the end); the run grows by 2. Answers to repeats count like any other but never schedule more repeats. Marking the phrase Learned cancels its remaining repeats; postponing does not.
 - **Stop** (red ✕ in the top bar) leaves the run at once (answers given so far are saved). **Result screen:** percentage, "n of m correct", overall progress; "Try again" starts a new run with the same settings (or goes to the start screen if that set is now empty), "Main page" opens the list of trainers (the landing page).
 - **See all phrases:** every phrase with its translation, answer(s) and status; filter (non-learned, postponed, due, learned, everything) and search (prompt, translation, answers).
+
+## Font
+
+Text uses **Noto Sans** (`--font`; monospace for the hotkey labels and the green / red examples), from `core/fonts/noto-sans-{regular,bold,italic,bold-italic}.woff2`, so it looks the same on every device. They are Latin subsets of the four styles (about 30 KB each: printable ASCII, Latin-1, Latin Extended-A, common punctuation, €, and every other character the pages and data use), made with `pyftsubset` from fonttools; its licence (SIL OFL 1.1) is `core/fonts/noto-sans-OFL.txt`, which must ship with them. Noto Sans has no arrows or ≠ (← → ≠): those come from the system fonts after it. If new data uses characters outside the subset (Greek, Cyrillic, symbols), they fall back to the system font too; re-run the subset to include them. Titles and headers use **Mebinac** (`--title-font`: `h1`, `h2`, the trainer names on the main page, the reference panes' headers, and the intro lines `p.lead`: the main page's, centred, and each trainer's start-screen intro and result line, aligned left), from `core/fonts/mebinac-regular.otf`, loaded by `@font-face` in `core/trainer.css`. It has one regular weight, so bold is drawn by the browser, and it lacks a few characters (→ ≠ … – —), which come from the next fonts of `--title-font`. The tests check the file exists and loads, and which elements use it.
 
 ## Site settings (`config.js`)
 
@@ -255,7 +261,7 @@ The tests check: every definite article in the data agrees with the rules in `pa
 ## Adding a trainer
 
 1. Create `trainers/<name>/` with `data.js` (sets a global with the data), `pack.js` and `index.html`. Copy the Pronomi files as a starting point.
-2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown in blue in parentheses after the title on the trainer's page; the list of trainers shows only `title`), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `notesFor`, `breakdownFor`, `wholeWordsFor`, `waitForCheck`, `choices`, `homeHref` (default `"../../index.html"`). Shared helpers: `Core.Trainer.choice(legend, table, field)` and `Core.Trainer.tagFrom(table, field)` build a "Mixed / X only" filter and the tag from one table of categories (`{ key: { label, tag, cls } }`); `Core.Text.notesByTags(notes, item.tags)` picks the notes for tag-based notes (a pattern ending in `*` matches by prefix); `Core.Subjects` gives the subjects for conjugated phrases. Export `{ pack }` via `module.exports` (used by the tools and tests) and end the file with `Core.Trainer.mount(pack)` (starts the trainer in the browser, does nothing in Node).
+2. In `pack.js`, build the pack object described at the top of `core/trainer.js`: `title`, `titleEn` (English name, shown smaller and gray in parentheses after the title, which is blue, on the trainer's page, on a line of its own and without the parentheses when the title has more than two words; the list of trainers shows only `title`), `lead`, `howTo`, `storageKey` (`"<name>.progress.v1"`), `items` (each with a stable `id`, `parts`, `translation`, `answer`, `alternatives`, `accepted`), and optionally `filter` (one choice or an array of them), `tagFor`, `notesFor`, `breakdownFor`, `wholeWordsFor`, `waitForCheck`, `choices`, `homeHref` (default `"../../index.html"`). Shared helpers: `Core.Trainer.choice(legend, table, field)` and `Core.Trainer.tagFrom(table, field)` build a "Mixed / X only" filter and the tag from one table of categories (`{ key: { label, tag, cls } }`); `Core.Text.notesByTags(notes, item.tags)` picks the notes for tag-based notes (a pattern ending in `*` matches by prefix); `Core.Subjects` gives the subjects for conjugated phrases. Export `{ pack }` via `module.exports` (used by the tools and tests) and end the file with `Core.Trainer.mount(pack)` (starts the trainer in the browser, does nothing in Node).
 3. In `index.html`, load the scripts in the order given above and put the reference tables in `<section class="panes">` under `<main class="card" id="trainer">`.
 4. Add the trainer to `trainers.js` (same `storageKey` and `title` as the pack).
 5. Add `tests/<name>.test.js` for its data, run `node tools/stamp.js`, then `node tests/run.js`.

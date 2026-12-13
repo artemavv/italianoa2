@@ -99,6 +99,14 @@
   // A square icon button (or link); the label is its tooltip and its name
   // for screen readers.
   // name: an ICONS key, or the text to show ("?").
+  // The English name after the title: "(Pronouns)"; after a title of more
+  // than two words ("Dare del Lei") on a line of its own, without brackets.
+  function titleEn(pack) {
+    var long = pack.title.trim().split(/\s+/).length > 2;
+    return long ? '<span class="title-en own-line">' + esc(pack.titleEn) + '</span>'
+      : '<span class="title-en">(' + esc(pack.titleEn) + ')</span>';
+  }
+
   function iconButton(tag, id, label, name, attrs, cls) {
     return '<' + tag + ' id="' + id + '" class="icon-button' + (cls ? " " + cls : "") + '" title="' + esc(label) +
       '" aria-label="' + esc(label) + '"' + (attrs || "") + '>' + (ICONS[name] ? icon(name) : esc(name)) + '</' + tag + '>';
@@ -152,7 +160,7 @@
         '<div class="modal-body">' + pack.howTo + '</div>' +
         '<div class="buttons"><button id="how-to-close" type="button" class="primary">Close</button></div>' +
       '</div></dialog>' : "") +
-      '<h1 id="title">' + esc(pack.title) + (pack.titleEn ? ' <span class="title-en">(' + esc(pack.titleEn) + ')</span>' : "") + '</h1>' +
+      '<h1 id="title">' + esc(pack.title) + (pack.titleEn ? ' ' + titleEn(pack) : "") + '</h1>' +
 
       '<section id="screen-start">' +
         (pack.lead ? '<p class="lead">' + esc(pack.lead) + '</p>' : "") +
