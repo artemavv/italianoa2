@@ -22,11 +22,12 @@
   <script>
   (function () {
     "use strict";
-    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1", CONJ_KEY = "coniugazione.progress.v1", IRR_KEY = "irregolari.progress.v1", RIFL_KEY = "riflessivi.progress.v1", ART_KEY = "articoli.progress.v1";
+    var KEY = "pronomi.progress.v1", PREP_KEY = "preposizioni.progress.v1", CONJ_KEY = "coniugazione.progress.v1", IRR_KEY = "irregolari.progress.v1", RIFL_KEY = "riflessivi.progress.v1", RP_KEY = "riflessivi_passato.progress.v1", LEI_KEY = "lei.progress.v1", ART_KEY = "articoli.progress.v1";
     var log = [], failed = 0, backup = {};
+    var TRAINERS_COUNT = 8;   // cards on the landing page
     function ok(cond, msg) { log.push((cond ? "PASS " : "FAIL ") + msg); if (!cond) failed++; }
 
-    [KEY, PREP_KEY, CONJ_KEY, IRR_KEY, RIFL_KEY, ART_KEY].forEach(function (k) {
+    [KEY, PREP_KEY, CONJ_KEY, IRR_KEY, RIFL_KEY, RP_KEY, LEI_KEY, ART_KEY].forEach(function (k) {
       try { backup[k] = localStorage.getItem(k); localStorage.removeItem(k); } catch (e) { backup[k] = null; }
     });
 
@@ -542,6 +543,133 @@
         $("stop").click();
       } catch (e) { return finish(e); }
 
+      load("../trainers/riflessivi_passato/index.html", riflessiviPassato);
+    }
+
+    // Riflessivi in the passato prossimo: who the subject is in the prompt, a
+    // wrong ending of the participle (one red letter), the note on agreement,
+    // the subject pronoun accepted; a verb like piacere in the stressed form.
+    function riflessiviPassato(w, d) {
+      try {
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type;
+        var items = w.RiflessiviPassato.pack().items;
+        var itemNow = function () { return h.itemNow(items); };
+
+        ok($("n-all").textContent === "(" + items.length + ")", "rp start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelectorAll(".pane").length === 3, "rp start: 3 reference panes");
+        ok(d.querySelector("h1").textContent === "Verbi riflessivi (Passato Prossimo) (Reflexive Verbs: Past Tense)", "rp title: " + d.querySelector("h1").textContent);
+        d.querySelector('input[name="filter"][value="refl"]').click();
+        ok($("n-all").textContent === "(" + items.filter(function (i) { return i.kind === "refl"; }).length + ")", "rp filter reflexive: " + $("n-all").textContent);
+
+        h.count(1);
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.kind === "refl" && (first.person === "lui" || /\((man|woman|men|women)\)/.test(first.prompt)), "rp quiz: reflexive phrase, who the subject is shown: " + (first && first.prompt));
+        ok(!vis("tag") && !vis("show-translation"), "rp quiz: no tag, no translation button");
+        var verbButton = $("phrase").querySelector("button.noun");
+        verbButton.click();
+        ok(verbButton.nextElementSibling.textContent === " → " + first.verb, "rp quiz: infinitive on click: " + verbButton.nextElementSibling.textContent);
+
+        // The participle with a wrong ending (not one accepted through
+        // agreement with the object): only that letter is red.
+        var words = first.answer.split(" "), pp = words[2];
+        var accepted = first.accepted.map(function (a) { return a.toLowerCase(); });
+        var other = ["a", "o", "e", "i"].filter(function (e) {
+          words[2] = pp.slice(0, -1) + e;
+          return e !== pp.slice(-1) && accepted.indexOf(words.join(" ").toLowerCase()) === -1;
+        })[0];
+        words[2] = pp.slice(0, -1) + other;
+        type(words.join(" "));
+        $("check").click();
+        var red = Array.prototype.filter.call($("marked").children, function (s) { return s.className === "bad"; }).map(function (s) { return s.textContent; }).join("");
+        ok(red === other, "rp wrong: only the wrong ending is red (red: '" + red + "' in '" + words.join(" ") + "')");
+        ok($("breakdown").textContent.indexOf("like the subject") !== -1, "rp wrong: breakdown " + $("breakdown").textContent);
+        ok(vis("notes") && $("notes").textContent.indexOf("agrees with the subject") !== -1, "rp wrong: the note on agreement");
+        $("next").click();
+
+        var guard = 0;
+        while (vis("screen-quiz") && guard++ < 5) {
+          var withSubject = itemNow().accepted[1];   // the answer with its subject pronoun ("io mi sono …")
+          type(withSubject);
+          ok($("answer").className === "correct" && /^(io|tu|lui|lei|noi|voi|loro) /.test(withSubject), "rp right: accepted with the subject pronoun: " + withSubject);
+          $("next").click();
+        }
+        ok(vis("screen-result") && $("score").textContent === "67%", "rp result: " + $("score").textContent);
+
+        // Verbs like piacere: the stressed form is accepted.
+        h.toStart();
+        d.querySelector('input[name="filter"][value="ind"]').click();
+        h.count(1);
+        $("start").click();
+        var ind = itemNow();
+        var stressed = ind.accepted.filter(function (a) { return a.indexOf("a ") === 0; })[0];
+        type(stressed);
+        ok(ind.kind === "ind" && $("answer").className === "correct", "rp piacere: stressed form accepted: " + stressed);
+        ok(JSON.parse(w.localStorage.getItem(RP_KEY)).points[w.Core.Progress.dayKey(Date.now())] === 3, "rp saved: 3 points under its own key");
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "rp layout: no horizontal scroll at 390px");
+        $("stop").click();
+      } catch (e) { return finish(e); }
+
+      load("../trainers/lei/index.html", lei);
+    }
+
+    // Dare del Lei: English prompt with a word button, the pronoun filter, an
+    // informal pronoun red as a whole, capitals not counted, "Lei" accepted.
+    function lei(w, d) {
+      try {
+        var h = helpers(w, d), $ = h.$, vis = h.vis, type = h.type;
+        var items = w.Lei.pack().items;
+        var itemNow = function () { return h.itemNow(items); };
+
+        ok($("n-all").textContent === "(" + items.length + ")", "lei start: all phrases counted " + $("n-all").textContent);
+        ok(d.querySelectorAll(".pane").length === 3, "lei start: 3 reference panes");
+        ok(d.querySelector("h1").textContent === "Dare del Lei (Formal Address)", "lei title: " + d.querySelector("h1").textContent);
+        d.querySelector('input[name="filter"][value="pron"]').click();
+        ok($("n-all").textContent === "(" + items.filter(function (i) { return i.category === "pron"; }).length + ")", "lei filter pronouns: " + $("n-all").textContent);
+
+        h.count(1);
+        $("start").click();
+        var first = itemNow();
+        ok(first && first.category === "pron", "lei quiz: a pronoun phrase: " + (first && first.prompt));
+        ok(!vis("tag") && !vis("show-translation"), "lei quiz: no tag, no translation button");
+        var button = $("phrase").querySelector("button.noun");
+        var gloss = first.parts.filter(function (p) { return p.gloss; })[0].gloss;
+        button.click();
+        ok(button.nextElementSibling.textContent === " → " + gloss, "lei quiz: Italian word on click: " + button.nextElementSibling.textContent);
+
+        // The answer with the informal "ti": "ti" red as a whole.
+        var key = first.key.toLowerCase();
+        type(first.answer.toLowerCase().replace(new RegExp("(^|[^a-zàèéìòù])" + key + "(?![a-zàèéìòù])"), "$1ti"));
+        $("check").click();
+        var red = Array.prototype.filter.call($("marked").children, function (s) { return s.className === "bad"; }).map(function (s) { return s.textContent; }).join("");
+        ok(red === "ti", "lei wrong: the informal pronoun is red as a whole (red: '" + red + "' in '" + first.answer + "')");
+        ok($("breakdown").textContent.indexOf(first.key) !== -1, "lei wrong: breakdown " + $("breakdown").textContent);
+        ok(vis("notes"), "lei wrong: notes shown");
+        $("next").click();
+
+        var guard = 0;
+        while (vis("screen-quiz") && guard++ < 5) {
+          var lower = itemNow().answer.toLowerCase();
+          type(lower);
+          ok($("answer").className === "correct", "lei right: accepted in lower case: " + lower);
+          $("next").click();
+        }
+        ok(vis("screen-result") && $("score").textContent === "67%", "lei result: " + $("score").textContent);
+
+        // A verb: "Lei" in front is accepted.
+        h.toStart();
+        d.querySelector('input[name="filter"][value="verb"]').click();
+        h.count(1);
+        $("start").click();
+        var verb = itemNow();
+        var withLei = verb.accepted.filter(function (a) { return /^Lei /.test(a); })[0];
+        type(withLei);
+        ok(verb.category === "verb" && $("answer").className === "correct", "lei verb: accepted with Lei: " + withLei);
+        ok(JSON.parse(w.localStorage.getItem(LEI_KEY)).points[w.Core.Progress.dayKey(Date.now())] === 3, "lei saved: 3 points under its own key");
+        ok(d.documentElement.scrollWidth <= d.documentElement.clientWidth, "lei layout: no horizontal scroll at 390px");
+        $("stop").click();
+      } catch (e) { return finish(e); }
+
       load("../trainers/articoli/index.html", articoli);
     }
 
@@ -624,7 +752,7 @@
       var frame = w.frameElement;
       frame.onload = function () {
         var where = frame.contentWindow.location.pathname;
-        ok(/\/index\.html$/.test(where) && where.indexOf("/trainers/") === -1 && frame.contentDocument.querySelectorAll(".trainer-link").length === 6,
+        ok(/\/index\.html$/.test(where) && where.indexOf("/trainers/") === -1 && frame.contentDocument.querySelectorAll(".trainer-link").length === TRAINERS_COUNT,
           "result: 'Main page' opened the list of trainers (" + where + ")");
         landing();
       };
@@ -636,8 +764,8 @@
       load("../index.html", function (w2, d2) {
         try {
           var links = d2.querySelectorAll(".trainer-link");
-          ok(d2.getElementById("today-points").textContent === "21", "landing: total points today " + d2.getElementById("today-points").textContent);
-          ok(links.length === 6, "landing: 6 trainer cards");
+          ok(d2.getElementById("today-points").textContent === "27", "landing: total points today " + d2.getElementById("today-points").textContent);
+          ok(links.length === TRAINERS_COUNT, "landing: " + TRAINERS_COUNT + " trainer cards");
           var cardTitle = links[1].querySelector(".trainer-title");
           var accent = d2.createElement("span");
           accent.style.color = "var(--accent)";
@@ -671,7 +799,9 @@
           ok(links[2].getAttribute("href") === "trainers/coniugazione/index.html" && /Today: 4/.test(links[2].textContent), "landing: Coniugazione card with points");
           ok(links[3].getAttribute("href") === "trainers/irregolari/index.html" && /Today: 2/.test(links[3].textContent), "landing: Irregolari card with points");
           ok(links[4].getAttribute("href") === "trainers/riflessivi/index.html" && /Today: 3/.test(links[4].textContent), "landing: Riflessivi card with points");
-          ok(links[5].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[5].textContent), "landing: Articoli card with points");
+          ok(links[5].getAttribute("href") === "trainers/riflessivi_passato/index.html" && /Today: 3/.test(links[5].textContent), "landing: Riflessivi (passato prossimo) card with points");
+          ok(links[6].getAttribute("href") === "trainers/lei/index.html" && /Today: 3/.test(links[6].textContent), "landing: Dare del Lei card with points");
+          ok(links[7].getAttribute("href") === "trainers/articoli/index.html" && /Today: 5/.test(links[7].textContent), "landing: Articoli card with points");
         } catch (e) { return finish(e); }
         settingsOff();
       });
@@ -713,7 +843,7 @@
           try {
             var total = d2.getElementById("today-points");
             ok(total && total.closest("[hidden]"), "points off: landing hides today's points");
-            ok(d2.querySelectorAll(".trainer-link").length === 6 && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
+            ok(d2.querySelectorAll(".trainer-link").length === TRAINERS_COUNT && !/Today:/.test(d2.getElementById("trainer-list").textContent), "points off: no points on the trainer cards");
             ok(d2.getElementById("how-postpone").hidden && !d2.getElementById("how-learned").hidden && !d2.getElementById("how-hotkeys").hidden, "postpone off: 'How to use trainers' explains Learned and its hotkeys");
             var lIcon = d2.querySelector("#how-learned .inline-icon");
             ok(lIcon && lIcon.offsetWidth > 0 && lIcon.offsetWidth === lIcon.offsetHeight && lIcon.getAttribute("aria-label") === "Learned", "postpone off: checkbox icon in the Learned point");

@@ -33,6 +33,18 @@ globalThis.TRAINERS = [
     text: "Reflexive verbs and verbs like piacere."
   },
   {
+    title: "Verbi riflessivi (Passato Prossimo)",
+    href: "trainers/riflessivi_passato/index.html",
+    storageKey: "riflessivi_passato.progress.v1",
+    text: "Reflexive verbs in the passato prossimo."
+  },
+  {
+    title: "Dare del Lei",
+    href: "trainers/lei/index.html",
+    storageKey: "lei.progress.v1",
+    text: "Formal address: Lei, La, Le, Suo and the formal imperative."
+  },
+  {
     title: "Articoli",
     href: "trainers/articoli/index.html",
     storageKey: "articoli.progress.v1",

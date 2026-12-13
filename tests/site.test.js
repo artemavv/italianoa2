@@ -62,7 +62,7 @@ for (const t of TRAINERS) {
 }
 const keys = TRAINERS.map((t) => t.storageKey);
 if (new Set(keys).size !== keys.length) fail("trainers.js: two trainers share a storage key");
-for (const k of keys) if (!/^[a-z]+\.progress\.v\d+$/.test(k)) fail(`storage key "${k}" should look like "name.progress.v1"`);
+for (const k of keys) if (!/^[a-z_]+\.progress\.v\d+$/.test(k)) fail(`storage key "${k}" should look like "name.progress.v1"`);
 
 // The landing page explains the general features once; the trainers'
 // "How to answer" boxes do not repeat them.
@@ -196,6 +196,66 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
     if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
 }
 
+// Riflessivi (passato prossimo) reference tables: the essere table, the
+// participles and the verbs like piacere show exactly what the pack builds.
+{
+  require(path.join(ROOT, "trainers", "riflessivi_passato", "data.js"));
+  const R = require(path.join(ROOT, "trainers", "riflessivi_passato", "pack.js"));
+  const D = globalThis.RIFLESSIVI_PASSATO_DATA;
+  const html = read("trainers/riflessivi_passato/index.html");
+  const table = (cls) => (html.match(new RegExp(`<table class="[^"]*${cls}[^"]*">([\\s\\S]*?)</table>`)) || [])[1] || "";
+  const rows = (cls) => {
+    const out = {};
+    for (const m of table(cls).matchAll(/<tr><th scope="row">([^<]+)<\/th>(.*?)<\/tr>/g)) out[m[1]] = (m[2].match(/<td>(.*?)<\/td>/g) || []).map((c) => c.replace(/<[^>]+>/g, ""));
+    return out;
+  };
+  const passato = rows("passato");
+  const PERSON_ROWS = { io: "io", tu: "tu", lui: "lui / lei", noi: "noi", voi: "voi", loro: "loro" };
+  const pron = { io: "mi", tu: "ti", lui: "si", noi: "ci", voi: "vi", loro: "si" };
+  for (const [person, row] of Object.entries(PERSON_ROWS)) {
+    const n = ["noi", "voi", "loro"].includes(person) ? "pl" : "sg";
+    const expected = ["m", "f"].map((g) => [pron[person], R.ESSERE[person], R.agree("lavato", g + n)].join(" "));
+    if (JSON.stringify(passato[row]) !== JSON.stringify(expected)) fail(`passato table, ${row}: ${passato[row]} should be ${expected.join(", ")}`);
+  }
+  const pps = rows("participles"), ind = rows("like-piacere");
+  for (const [v, verb] of Object.entries(D.verbs)) {
+    const pp = R.participle(v, verb);
+    if (/rsi$/.test(v)) {
+      const expected = pp + (verb.ppAlt ? " (also " + verb.ppAlt.join(", ") + ")" : "");
+      if (!pps[v] || pps[v][0] !== expected) fail(`participles table, ${v}: ${pps[v]} should be ${expected}`);
+      if (pps[v] && table("participles").includes(`<strong>${pp}</strong>`) !== !!verb.pp) fail(`participles table, ${v}: bold only when irregular`);
+    } else {
+      const expected = ["è " + R.agree(pp, "msg") + " / " + R.agree(pp, "fsg"), "sono " + R.agree(pp, "mpl") + " / " + R.agree(pp, "fpl")];
+      if (!ind[v] || ind[v].join() !== expected.join()) fail(`verbs like piacere table, ${v}: ${ind[v]} should be ${expected.join(", ")}`);
+    }
+  }
+  for (const v of Object.keys(pps).concat(Object.keys(ind))) if (!D.verbs[v]) fail(`reference table lists ${v}, which is not in the data`);
+  for (const s of ["Passato prossimo with essere", "Participles", "Verbs like piacere"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
+// Dare del Lei reference tables: the present and imperative tables list
+// exactly the verbs of the data, with the forms the entries practise.
+{
+  require(path.join(ROOT, "trainers", "lei", "data.js"));
+  const D = globalThis.LEI_DATA;
+  const html = read("trainers/lei/index.html");
+  const rows = (cls) => {
+    const out = new Map(), table = (html.match(new RegExp(`<table class="[^"]*${cls}[^"]*">([\\s\\S]*?)</table>`)) || [])[1] || "";
+    for (const m of table.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>(.*?)<\/td><\/tr>/g)) out.set(m[1], m[2]);
+    return out;
+  };
+  for (const [cls, cat] of [["present", "verb"], ["imperative", "imp"]]) {
+    const expected = new Map();
+    for (const e of D.entries) if (e.cat === cat && e.inf && !expected.has(e.inf)) expected.set(e.inf, (/rsi$/.test(e.inf) ? "si " : "") + e.k.toLowerCase());
+    const shown = rows(cls);
+    for (const [inf, form] of expected) if (shown.get(inf) !== form) fail(`Lei ${cls} table, ${inf}: ${shown.get(inf)} should be ${form}`);
+    for (const inf of shown.keys()) if (!expected.has(inf)) fail(`Lei ${cls} table lists ${inf}, which no entry practises`);
+  }
+  for (const s of ["Tu and Lei", "Verbs: the Lei form", "The formal imperative"])
+    if (!html.includes("<summary>" + s)) fail(`reference pane "${s}" is missing`);
+}
+
 // Articoli reference tables: every cell's article is the one the pack's
 // rules give for that gender, number and noun (definite and indefinite).
 {
@@ -274,6 +334,19 @@ assert.deepStrictEqual(assets("index.html").filter((f) => f.endsWith(".js")), ["
   const riflRows = buildCsv(rifl).split("\r\n").filter(Boolean);
   assert.strictEqual(riflRows.length, rifl.items.length + 1);
   assert.ok(riflRows.some((r) => r.startsWith("I wash my hands,,mi lavo le mani,")));
+
+  // Riflessivi (passato prossimo): one row per phrase and person, other participles joined.
+  const rp = loadPack("riflessivi_passato");
+  const rpRows = buildCsv(rp).split("\r\n").filter(Boolean);
+  assert.strictEqual(rpRows.length, rp.items.length + 1);
+  assert.ok(rpRows.some((r) => r.startsWith("I (man) washed my hands,,mi sono lavato le mani,")));
+  assert.ok(rpRows.some((r) => /^I \(woman\) got lost in the city,,mi sono persa in città \/ mi sono perduta in città,/.test(r)));
+
+  // Dare del Lei: one row per entry, alternatives joined.
+  const lei = loadPack("lei");
+  const leiRows = buildCsv(lei).split("\r\n").filter(Boolean);
+  assert.strictEqual(leiRows.length, lei.items.length + 1);
+  assert.ok(leiRows.some((r) => r.startsWith("Where do you live?,,Dove abita? / Dove vive?,")));
 
   // Articoli: one row per noun and number, with the translation.
   const art = loadPack("articoli");
